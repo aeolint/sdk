@@ -1,0 +1,49 @@
+{
+  "name": "@aeolint/core",
+  "version": "0.1.0",
+  "description": "AEOLint — The all-in-one linter for SEO, AEO and GEO. The TypeScript rule engine, shared by the CLI, the webapp worker and the MCP server.",
+  "keywords": [
+    "seo",
+    "aeo",
+    "geo",
+    "lint",
+    "answer-engine-optimization",
+    "generative-engine-optimization",
+    "llms-txt",
+    "structured-data"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "gen-types": "node scripts/gen-types.mjs",
+    "build": "npm run gen-types && tsc -p tsconfig.build.json && node scripts/finalize-types.mjs",
+    "typecheck": "npm run gen-types && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  }
+}

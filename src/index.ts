@@ -1,0 +1,183 @@
+/**
+ * AEOLint TypeScript SDK —— the rule engine.
+ *
+ * A pure-function port of the Rust `aeolint` rule engine. The two SDKs are
+ * kept honest by a reconciliation test that runs the same fixture corpus
+ * (`fixtures/corpus.json`) through both and compares the rule id sets.
+ *
+ * The rule ids, severities and messages are **verbatim** from the Rust
+ * source (`crates/aeolint/src/rules/{seo,aeo}.rs`). Do not rename them.
+ */
+
+import { countBySeverity, score } from './score.js';
+import { sortBySeverity, type Finding } from './finding.js';
+import { Doc } from './rules/common.js';
+import * as seo from './rules/seo.js';
+import * as aeo from './rules/aeo.js';
+import type { Family, Fetched, Preset, Report, SiteInput } from 'aeolint-contract';
+
+export type {
+  Family,
+  Fetched,
+  Finding,
+  Preset,
+  Report,
+  Severity,
+  SiteInput,
+} from 'aeolint-contract';
+export { score, countBySeverity, type Score } from './score.js';
+export { sortBySeverity } from './finding.js';
+export { Doc } from './rules/common.js';
+export { parseHtml, type ParsedDocument, type Element } from './html.js';
+
+/**
+ * The rule registry — one entry per rule id.
+ *
+ * The ids are the reconciliation contract: they must stay byte-identical
+ * to the Rust engine and to `aeolint.dev/src/rules.mjs`.
+ */
+export interface RuleInfo {
+  /** Stable rule identifier, e.g. `seo/title-length`. */
+  id: string;
+  /** Which family the rule belongs to. */
+  family: Family;
+  /** The severity the rule reports at. */
+  severity: 'error' | 'warning' | 'info';
+  /** One-line description of what the rule checks. */
+  checks: string;
+}
+
+/** Every rule the engine implements, in execution order (SEO first, then AEO). */
+export const RULES: readonly RuleInfo[] = [
+  // ---- SEO family: the traditional technical foundation ----
+  { id: 'seo/title-missing', family: 'seo', severity: 'error', checks: 'The page has a <title> element.' },
+  { id: 'seo/title-length', family: 'seo', severity: 'warning', checks: 'The title is 10-60 characters.' },
+  { id: 'seo/description-missing', family: 'seo', severity: 'error', checks: 'The page has a meta description.' },
+  { id: 'seo/description-length', family: 'seo', severity: 'warning', checks: 'The description is 50-160 characters.' },
+  { id: 'seo/h1-missing', family: 'seo', severity: 'error', checks: 'The page has an <h1>.' },
+  { id: 'seo/h1-multiple', family: 'seo', severity: 'warning', checks: 'The page has exactly one <h1>.' },
+  { id: 'seo/heading-order', family: 'seo', severity: 'warning', checks: 'Heading levels do not skip (no h1 -> h3).' },
+  { id: 'seo/canonical-missing', family: 'seo', severity: 'error', checks: 'A canonical link exists.' },
+  { id: 'seo/canonical-invalid', family: 'seo', severity: 'error', checks: 'The canonical URL is present and absolute (empty href -> Error, relative -> Warning).' },
+  { id: 'seo/robots-missing', family: 'seo', severity: 'warning', checks: 'robots.txt is reachable.' },
+  { id: 'seo/sitemap-missing', family: 'seo', severity: 'warning', checks: 'sitemap.xml is reachable.' },
+  { id: 'seo/img-alt-missing', family: 'seo', severity: 'error', checks: 'Every <img> has an alt attribute.' },
+  { id: 'seo/opengraph-missing', family: 'seo', severity: 'warning', checks: 'og:title, og:description and og:image are all present.' },
+
+  // ---- AEO / GEO family: the increment for the AI era ----
+  { id: 'aeo/ai-crawler-blocked', family: 'aeo', severity: 'error', checks: 'robots.txt does not block the AI crawlers.' },
+  { id: 'aeo/ai-crawler-not-allowed', family: 'aeo', severity: 'info', checks: 'The AI crawlers have an explicit User-agent group.' },
+  { id: 'aeo/ai-crawlers-robots-missing', family: 'aeo', severity: 'warning', checks: 'robots.txt exists at all, so crawler access can be verified.' },
+  { id: 'aeo/llms-txt-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt exists at the site root.' },
+  { id: 'aeo/llms-txt-empty', family: 'aeo', severity: 'error', checks: '/llms.txt is not empty.' },
+  { id: 'aeo/llms-txt-title-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt has an H1 title.' },
+  { id: 'aeo/llms-txt-summary-missing', family: 'aeo', severity: 'info', checks: '/llms.txt has a blockquote summary.' },
+  { id: 'aeo/llms-txt-links-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt links to key pages.' },
+  { id: 'aeo/llms-txt-link-format', family: 'aeo', severity: 'info', checks: 'Links use the `- [Title](url): description` format.' },
+  { id: 'aeo/jsonld-missing', family: 'aeo', severity: 'warning', checks: 'JSON-LD structured data exists.' },
+  { id: 'aeo/jsonld-invalid', family: 'aeo', severity: 'error', checks: 'The JSON-LD block is syntactically valid JSON.' },
+  { id: 'aeo/jsonld-type-suboptimal', family: 'aeo', severity: 'info', checks: 'A high-value type (FAQPage, HowTo, Article, Organization) is used.' },
+  { id: 'aeo/content-thin', family: 'aeo', severity: 'warning', checks: 'Enough text is server-rendered for a crawler to read.' },
+  { id: 'aeo/question-headings-missing', family: 'aeo', severity: 'info', checks: 'Headings are phrased as What / How / Why questions.' },
+  { id: 'aeo/tldr-missing', family: 'aeo', severity: 'info', checks: 'The first paragraph leads with the conclusion.' },
+];
+
+/** Total number of rules the engine implements. */
+export const RULE_COUNT = RULES.length;
+
+/** Every known rule id, in execution order. */
+export const RULE_IDS: readonly string[] = RULES.map((r) => r.id);
+
+/** Which rule families a preset enables. */
+export function presetIncludesFamily(preset: Preset, family: Family): boolean {
+  switch (preset) {
+    case 'recommended':
+      return true;
+    case 'seo':
+      return family === 'seo';
+    case 'aeo':
+      return family === 'aeo';
+  }
+}
+
+/** The number of rules in a family. */
+export function rulesInFamily(family: Family): number {
+  return RULES.filter((r) => r.family === family).length;
+}
+
+/** The number of rules a preset actually runs. */
+export function rulesForPreset(preset: Preset): number {
+  return RULES.filter((r) => presetIncludesFamily(preset, r.family)).length;
+}
+
+/**
+ * Was a resource actually fetched?
+ *
+ * The Rust engine models a site resource as `Option<String>`: `None` means
+ * "could not fetch it". The TypeScript contract has the same information
+ * spread over three fields — `body` is null when there is no body, and
+ * `error` says why the fetch failed.
+ *
+ * So a resource counts as present when it was supplied, it carries no fetch
+ * error, and it has a body. Note that a **404 with an error page body
+ * still counts as present** — that mirrors Rust, which never inspects the
+ * status code for these rules.
+ */
+function isPresent(resource: Fetched | undefined): resource is Fetched & {
+  body: string;
+} {
+  if (resource === undefined) return false;
+  if (resource.error !== undefined && resource.error !== '') return false;
+  return resource.body !== null;
+}
+
+/**
+ * Audit a site. Pure function: same input, same output; no network, no clock.
+ *
+ * @param site the page and site-level resources to audit
+ * @param opts which rule set to run
+ */
+export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
+  const preset: Preset = opts?.preset ?? 'recommended';
+
+  const html = site.page.body ?? '';
+  const doc = new Doc(html);
+
+  const robots = site.resources?.robots;
+  const sitemap = site.resources?.sitemap;
+  const llms = site.resources?.llms;
+
+  const findings: Finding[] = [];
+
+  if (presetIncludesFamily(preset, 'seo')) {
+    findings.push(
+      ...seo.run(doc, isPresent(robots), isPresent(sitemap)),
+    );
+  }
+
+  if (presetIncludesFamily(preset, 'aeo')) {
+    findings.push(
+      ...aeo.run(doc, {
+        robotsTxt: isPresent(robots) ? robots.body : undefined,
+        sitemapXml: isPresent(sitemap) ? sitemap.body : undefined,
+        llmsTxt: isPresent(llms) ? llms.body : undefined,
+        llmsFullTxt: isPresent(site.resources?.llmsFull)
+          ? site.resources.llmsFull.body
+          : undefined,
+      }),
+    );
+  }
+
+  const scored = score(findings);
+  return {
+    score: scored.value,
+    grade: scored.grade,
+    counts: countBySeverity(findings),
+    findings: sortBySeverity(findings),
+    rulesTotal: rulesForPreset(preset),
+    rulesChecked: rulesForPreset(preset),
+  };
+}
+
+export { seo as seoRules, aeo as aeoRules };
+export type { Resources } from './rules/aeo.js';

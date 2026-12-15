@@ -1,0 +1,79 @@
+/**
+ * The reconciliation test.
+ *
+ * Reads `fixtures/corpus.json` — the same file the Rust engine's
+ * reconciliation test reads — and asserts that the rule ids the engine
+ * fires are exactly the ones the case expects.
+ *
+ * If this test and the Rust one disagree, the two SDKs have drifted.
+ */
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+import { audit, RULE_IDS } from '../src/index.js';
+import { expectedIds, firedIds, siteFromCase, type Corpus } from './helpers.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const corpusPath = join(here, '..', 'fixtures', 'corpus.json');
+
+const corpus: Corpus = JSON.parse(readFileSync(corpusPath, 'utf8'));
+
+describe('fixtures/corpus.json', () => {
+  it('is a well-formed corpus', () => {
+    expect(Array.isArray(corpus.cases)).toBe(true);
+    expect(corpus.cases.length).toBeGreaterThan(0);
+
+    const ids = corpus.cases.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const c of corpus.cases) {
+      expect(typeof c.id).toBe('string');
+      expect(typeof c.html).toBe('string');
+      expect(c.robots === null || typeof c.robots === 'string').toBe(true);
+      expect(c.sitemap === null || typeof c.sitemap === 'string').toBe(true);
+      expect(c.llms === null || typeof c.llms === 'string').toBe(true);
+      expect(Array.isArray(c.expect)).toBe(true);
+      for (const id of c.expect) {
+        expect(RULE_IDS).toContain(id);
+      }
+    }
+  });
+
+  it('covers every rule the engine implements', () => {
+    const covered = new Set(corpus.cases.flatMap((c) => c.expect));
+    const missing = RULE_IDS.filter((id) => !covered.has(id));
+    expect(missing).toEqual([]);
+  });
+});
+
+describe('the engine agrees with the corpus', () => {
+  for (const c of corpus.cases) {
+    it(c.id, () => {
+      const report = audit(siteFromCase(c));
+      expect(firedIds(report.findings)).toEqual(expectedIds(c.expect));
+    });
+  }
+});
+
+describe('the engine agrees with the corpus (seo preset)', () => {
+  for (const c of corpus.cases) {
+    it(`${c.id} [seo]`, () => {
+      const report = audit(siteFromCase(c), { preset: 'seo' });
+      const expected = expectedIds(c.expect).filter((id) => id.startsWith('seo/'));
+      expect(firedIds(report.findings)).toEqual(expected);
+    });
+  }
+});
+
+describe('the engine agrees with the corpus (aeo preset)', () => {
+  for (const c of corpus.cases) {
+    it(`${c.id} [aeo]`, () => {
+      const report = audit(siteFromCase(c), { preset: 'aeo' });
+      const expected = expectedIds(c.expect).filter((id) => id.startsWith('aeo/'));
+      expect(firedIds(report.findings)).toEqual(expected);
+    });
+  }
+});

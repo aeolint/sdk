@@ -1,0 +1,183 @@
+/**
+ * Shared HTML helpers used by both rule families.
+ *
+ * This is the TypeScript counterpart of the Rust `rules/common.rs`.
+ * Everything here exists to make the two engines behave identically:
+ * the same text extraction, the same attribute lookup, the same length
+ * counting.
+ */
+
+import { elementText, parseHtml, selectByTag, type Element } from '../html.js';
+
+/** A parsed document with the accessors the rules need. */
+export class Doc {
+  /** All elements, in document order. */
+  readonly elements: Element[];
+  /** The raw source, kept for parity with the Rust `Doc`. */
+  readonly raw: string;
+
+  constructor(raw: string) {
+    this.raw = raw;
+    this.elements = parseHtml(raw).elements;
+  }
+
+  /**
+   * All elements matching a **tag-name** selector, as `(text, openTag)`.
+   *
+   * The Rust version takes a full CSS selector; the rules only ever use
+   * tag names and comma-separated tag lists, so that is all we support.
+   */
+  select(selector: string): Array<[string, string]> {
+    const tags = parseTagSelector(selector);
+    if (tags === null) return [];
+    return selectByTag(this.elements, tags).map((el) => [
+      elementText(el),
+      el.openTag,
+    ]);
+  }
+
+  /** The raw elements matching a tag-name selector. */
+  selectElements(selector: string): Element[] {
+    const tags = parseTagSelector(selector);
+    if (tags === null) return [];
+    return selectByTag(this.elements, tags);
+  }
+
+  /**
+   * All `content` values of `<meta>` tags whose `name` or `property`
+   * matches the given key (case-insensitive).
+   */
+  metaContent(key: string): string[] {
+    const out: string[] = [];
+    const wanted = key.toLowerCase();
+    for (const el of this.selectElements('meta')) {
+      const name = el.attrs.get('name') ?? el.attrs.get('property');
+      if (name === undefined) continue;
+      if (name.toLowerCase() !== wanted) continue;
+      const content = el.attrs.get('content');
+      if (content === undefined) continue;
+      out.push(content);
+    }
+    return out;
+  }
+
+  /** The first `content` value for a meta key, if any. */
+  metaFirst(key: string): string | undefined {
+    return this.metaContent(key)[0];
+  }
+
+  /** The `<title>` text of the document. */
+  title(): string | undefined {
+    const el = this.selectElements('title')[0];
+    return el === undefined ? undefined : elementText(el);
+  }
+
+  /** The `<link rel="canonical">` href, if any. */
+  canonical(): string | undefined {
+    for (const el of this.selectElements('link')) {
+      const rel = el.attrs.get('rel');
+      if (rel === undefined) continue;
+      if (rel.toLowerCase() !== 'canonical') continue;
+      const href = el.attrs.get('href');
+      if (href === undefined) continue;
+      return href.trim();
+    }
+    return undefined;
+  }
+
+  /** The visible text of the body (scripts and styles *not* stripped). */
+  visibleText(): string {
+    let text = '';
+    for (const el of this.selectElements('body')) {
+      text += elementText(el);
+    }
+    if (text.trim() === '') {
+      for (const el of this.selectElements('html')) {
+        text += elementText(el);
+      }
+    }
+    return normalizeWs(text);
+  }
+}
+
+/**
+ * Parse a tag-name selector such as `"h1, h2, h3"`.
+ *
+ * Returns `null` for anything we do not support — the Rust code returns an
+ * empty result set for an unparsable selector, which is the same thing.
+ */
+function parseTagSelector(selector: string): string[] | null {
+  const parts = selector
+    .split(',')
+    .map((p) => p.trim().toLowerCase())
+    .filter((p) => p.length > 0);
+  if (parts.length === 0) return null;
+  for (const part of parts) {
+    if (!/^[a-z][a-z0-9-]*$/.test(part)) return null;
+  }
+  return parts;
+}
+
+/**
+ * Extract an attribute from a raw HTML snippet.
+ *
+ * The Rust version regexes over the reconstructed opening tag; we read the
+ * attribute map directly, which is equivalent but exact. The `attr` name
+ * is matched case-insensitively, like the Rust `eq_ignore_ascii_case`.
+ */
+export function attrOf(snippet: string, attr: string): string | undefined {
+  const match = /^\s*<([a-zA-Z][a-zA-Z0-9:-]*)\s*([\s\S]*?)\/?>$/.exec(snippet);
+  if (!match) return undefined;
+  const attrs = parseAttrs(match[2] ?? '');
+  return attrs.get(attr.toLowerCase());
+}
+
+/** Parse the attribute part of an opening tag into a map. */
+function parseAttrs(raw: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  const re = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`=<>]+)))?/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw)) !== null) {
+    const name = m[1]!.toLowerCase();
+    if (!attrs.has(name)) attrs.set(name, m[2] ?? m[3] ?? m[4] ?? '');
+  }
+  return attrs;
+}
+
+/** Collapse all whitespace runs into single spaces. */
+export function normalizeWs(s: string): string {
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Count the characters of a string as a user would see them in a browser.
+ *
+ * Rust counts `char`s (Unicode scalar values); JavaScript counts UTF-16
+ * code units. They only differ for astral characters (emoji), which we
+ * normalise to code points so both engines agree.
+ */
+export function displayLen(s: string): number {
+  let count = 0;
+  for (const _ of s) count++;
+  return count;
+}
+
+/** A sentence-ish heading heuristic: does the heading read like a question? */
+export function looksLikeQuestion(text: string): boolean {
+  const t = text.trim();
+  if (t === '') return false;
+  if (t.endsWith('?')) return true;
+  const lower = t.toLowerCase();
+  return ['what ', 'how ', 'why ', 'when ', 'where ', 'which ', 'who '].some((p) =>
+    lower.startsWith(p),
+  );
+}
+
+/** Does the text start with one of the What / How / Why question words? */
+export function questionWord(text: string): string | undefined {
+  const lower = text.trim().toLowerCase();
+  for (const w of ['what', 'how', 'why', 'when', 'where', 'which', 'who']) {
+    if (lower.startsWith(`${w} `)) return w;
+  }
+  return undefined;
+}
