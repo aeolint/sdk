@@ -209,9 +209,16 @@ export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
   if (presetIncludesFamily(preset, 'aeo')) {
     findings.push(
       ...aeo.run(doc, {
-        robotsTxt: isPresent(robots) ? robots.body : undefined,
+        // Same presence test as the SEO rules: the body came back **and**
+        // it is not an HTML error page wearing a 200 status code. The Rust
+        // engine applies the same test inside `ai_crawler_rule` — if the two
+        // sides judged "present" differently, they would disagree on every
+        // site whose robots.txt is a 404 page.
+        robotsTxt: isPresent(robots) && !looksLikeHtml(robots.body) ? robots.body : undefined,
         sitemapXml: isPresent(sitemap) ? sitemap.body : undefined,
-        llmsTxt: isPresent(llms) ? llms.body : undefined,
+        // Same presence test as robots and sitemap: the body came back
+        // **and** it is not an HTML error page wearing a 200 status code.
+        llmsTxt: isPresent(llms) && !looksLikeHtml(llms.body) ? llms.body : undefined,
         llmsFullTxt: isPresent(site.resources?.llmsFull)
           ? site.resources.llmsFull.body
           : undefined,

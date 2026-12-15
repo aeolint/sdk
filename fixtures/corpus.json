@@ -540,6 +540,27 @@
       "id": "clean/indexable-headers",
       "html": "<!DOCTYPE html>\n<html>\n<head>\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
       "expect": []
+    },
+    {
+      "id": "robots-txt-is-an-html-error-page",
+      "html": "<!doctype html><html lang=\"en\"><head><title>Example</title><meta name=\"description\" content=\"An example page with a description that is long enough to pass the length check for sure.\"><link rel=\"canonical\" href=\"https://example.test/\"></head><body><h1>Example</h1><p>This page has a paragraph long enough to read as a summary of what the page is about.</p><h2>What does this page show?</h2><p>A short answer to the question the heading asks.</p></body></html>",
+      "robots": "<!doctype html><html><head><title>404</title></head><body><h1>404 Not Found</h1></body></html>",
+      "sitemap": null,
+      "llms": null,
+      "expect": [
+        "aeo/ai-crawlers-robots-missing",
+        "aeo/jsonld-missing",
+        "aeo/llms-txt-missing",
+        "aeo/tldr-missing",
+        "seo/opengraph-missing",
+        "seo/robots-missing",
+        "seo/sitemap-missing",
+        "seo/title-length"
+      ],
+      "severities": {
+        "aeo/ai-crawlers-robots-missing": "warning",
+        "seo/robots-missing": "warning"
+      }
     }
   ]
 }
