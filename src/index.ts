@@ -41,8 +41,15 @@ export interface RuleInfo {
   id: string;
   /** Which family the rule belongs to. */
   family: Family;
-  /** The severity the rule reports at. */
+  /**
+   * The severities the rule reports at.
+   *
+   * Almost every rule has exactly one. `seo/canonical-invalid` has two:
+   * an empty `href` is an error, a relative URL is a warning.
+   */
   severity: 'error' | 'warning' | 'info';
+  /** The additional severities this rule can report at. */
+  alsoSeverity?: 'error' | 'warning' | 'info';
   /** One-line description of what the rule checks. */
   checks: string;
 }
@@ -58,7 +65,7 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'seo/h1-multiple', family: 'seo', severity: 'warning', checks: 'The page has exactly one <h1>.' },
   { id: 'seo/heading-order', family: 'seo', severity: 'warning', checks: 'Heading levels do not skip (no h1 -> h3).' },
   { id: 'seo/canonical-missing', family: 'seo', severity: 'error', checks: 'A canonical link exists.' },
-  { id: 'seo/canonical-invalid', family: 'seo', severity: 'error', checks: 'The canonical URL is present and absolute (empty href -> Error, relative -> Warning).' },
+  { id: 'seo/canonical-invalid', family: 'seo', severity: 'error', alsoSeverity: 'warning', checks: 'The canonical URL is present and absolute (empty href -> Error, relative -> Warning).' },
   { id: 'seo/robots-missing', family: 'seo', severity: 'warning', checks: 'robots.txt is reachable.' },
   { id: 'seo/sitemap-missing', family: 'seo', severity: 'warning', checks: 'sitemap.xml is reachable.' },
   { id: 'seo/img-alt-missing', family: 'seo', severity: 'error', checks: 'Every <img> has an alt attribute.' },

@@ -55,6 +55,48 @@ describe('the rule registry', () => {
     expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(13);
     expect(RULES.filter((r) => r.family === 'aeo')).toHaveLength(15);
   });
+
+  it('reports the severities the Rust source declares', () => {
+    // The severities below were read out of the Rust source
+    // (`crates/aeolint/src/rules/{seo,aeo}.rs`) — every `Finding::new`
+    // call's third argument. If a severity is changed on one side, this
+    // test and the Rust one have to change together.
+    const expected: Record<string, string[]> = {
+      'seo/title-missing': ['error'],
+      'seo/title-length': ['warning'],
+      'seo/description-missing': ['error'],
+      'seo/description-length': ['warning'],
+      'seo/h1-missing': ['error'],
+      'seo/h1-multiple': ['warning'],
+      'seo/heading-order': ['warning'],
+      'seo/canonical-missing': ['error'],
+      // An empty href is an error, a relative URL is a warning.
+      'seo/canonical-invalid': ['error', 'warning'],
+      'seo/robots-missing': ['warning'],
+      'seo/sitemap-missing': ['warning'],
+      'seo/img-alt-missing': ['error'],
+      'seo/opengraph-missing': ['warning'],
+      'aeo/ai-crawler-blocked': ['error'],
+      'aeo/ai-crawler-not-allowed': ['info'],
+      'aeo/ai-crawlers-robots-missing': ['warning'],
+      'aeo/llms-txt-missing': ['warning'],
+      'aeo/llms-txt-empty': ['error'],
+      'aeo/llms-txt-title-missing': ['warning'],
+      'aeo/llms-txt-summary-missing': ['info'],
+      'aeo/llms-txt-links-missing': ['warning'],
+      'aeo/llms-txt-link-format': ['info'],
+      'aeo/jsonld-missing': ['warning'],
+      'aeo/jsonld-invalid': ['error'],
+      'aeo/jsonld-type-suboptimal': ['info'],
+      'aeo/content-thin': ['warning'],
+      'aeo/question-headings-missing': ['info'],
+      'aeo/tldr-missing': ['info'],
+    };
+    for (const rule of RULES) {
+      const sevs = [rule.severity, ...(rule.alsoSeverity ? [rule.alsoSeverity] : [])].sort();
+      expect(sevs).toEqual(expected[rule.id]);
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
