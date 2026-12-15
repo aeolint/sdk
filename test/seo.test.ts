@@ -374,3 +374,143 @@ describe('seo/opengraph-missing', () => {
     expect(findings).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// SEO-09..11: the response headers
+// ---------------------------------------------------------------------------
+
+describe('seo/http-status', () => {
+  it('flags a non-2xx final status as an error', () => {
+    const findings = seo.httpStatusRule({ status: 404, headers: {} });
+    const f = findRule(findings, 'seo/http-status');
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe('error');
+    expect(f!.message).toContain('404');
+  });
+
+  it('flags a 3xx status too', () => {
+    const findings = seo.httpStatusRule({ status: 301, headers: {} });
+    expect(hasRule(findings, 'seo/http-status')).toBe(true);
+  });
+
+  it('does not flag a 2xx status', () => {
+    expect(seo.httpStatusRule({ status: 200, headers: {} })).toEqual([]);
+    expect(seo.httpStatusRule({ status: 204, headers: {} })).toEqual([]);
+  });
+
+  it('does not flag an unknown status (a local build has no response)', () => {
+    expect(seo.httpStatusRule({ status: 0, headers: {} })).toEqual([]);
+  });
+});
+
+describe('seo/x-robots-tag', () => {
+  it('reports a noindex header', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: { 'x-robots-tag': 'noindex' } },
+    );
+    const f = findRule(findings, 'seo/x-robots-tag');
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe('info');
+    expect(f!.message).toContain('noindex');
+  });
+
+  it('reports a nofollow header', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: { 'x-robots-tag': 'nofollow' } },
+    );
+    expect(hasRule(findings, 'seo/x-robots-tag')).toBe(true);
+  });
+
+  it('points out the contradiction with a page that claims to be indexable', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: { 'x-robots-tag': 'noindex' } },
+    );
+    expect(findRule(findings, 'seo/x-robots-tag')!.message).toContain('contradicts');
+  });
+
+  it('says the markup agrees when the meta robots tag says noindex too', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><meta name="robots" content="noindex"></head><body></body></html>'),
+      { status: 200, headers: { 'x-robots-tag': 'noindex' } },
+    );
+    expect(findRule(findings, 'seo/x-robots-tag')!.message).toContain('agrees');
+  });
+
+  it('does not report a header that allows indexing', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: { 'x-robots-tag': 'max-snippet:-1' } },
+    );
+    expect(findings).toEqual([]);
+  });
+
+  it('does not report when there is no header at all', () => {
+    const findings = seo.xRobotsTagRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: {} },
+    );
+    expect(findings).toEqual([]);
+  });
+});
+
+describe('seo/link-canonical-conflict', () => {
+  it('flags a header and a page that name different URLs', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><link rel="canonical" href="https://example.com/page"></head><body></body></html>'),
+      { status: 200, headers: { link: '<https://example.com/other>; rel="canonical"' } },
+    );
+    const f = findRule(findings, 'seo/link-canonical-conflict');
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe('error');
+    expect(f!.message).toContain('https://example.com/other');
+    expect(f!.message).toContain('https://example.com/page');
+  });
+
+  it('does not flag when the two agree', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><link rel="canonical" href="https://example.com/page"></head><body></body></html>'),
+      { status: 200, headers: { link: '<https://example.com/page>; rel="canonical"' } },
+    );
+    expect(findings).toEqual([]);
+  });
+
+  it('treats a trailing slash as the same URL', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><link rel="canonical" href="https://example.com/page"></head><body></body></html>'),
+      { status: 200, headers: { link: '<https://example.com/page/>; rel="canonical"' } },
+    );
+    expect(findings).toEqual([]);
+  });
+
+  it('does not flag when only the header names a canonical', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><title>T</title></head><body></body></html>'),
+      { status: 200, headers: { link: '<https://example.com/page>; rel="canonical"' } },
+    );
+    expect(findings).toEqual([]);
+  });
+
+  it('ignores a Link header that carries another relation', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><link rel="canonical" href="https://example.com/page"></head><body></body></html>'),
+      { status: 200, headers: { link: '<https://example.com/other>; rel="preload"' } },
+    );
+    expect(findings).toEqual([]);
+  });
+
+  it('finds the canonical among several relations', () => {
+    const findings = seo.linkCanonicalConflictRule(
+      doc('<html><head><link rel="canonical" href="https://example.com/page"></head><body></body></html>'),
+      {
+        status: 200,
+        headers: {
+          link: '<https://example.com/a>; rel="preload", <https://example.com/other>; rel="canonical"',
+        },
+      },
+    );
+    expect(hasRule(findings, 'seo/link-canonical-conflict')).toBe(true);
+  });
+});

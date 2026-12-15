@@ -46,7 +46,7 @@ run in a browser, in a Cloudflare Worker, in CI and in Node.
 
 ```ts
 audit(site);                       // recommended — every rule
-audit(site, { preset: 'seo' });    // the 13 technical SEO rules only
+audit(site, { preset: 'seo' });    // the 16 technical SEO rules only
 audit(site, { preset: 'aeo' });    // the 15 AEO / GEO rules only
 ```
 
@@ -65,14 +65,23 @@ interface Report {
 
 ## The rules
 
-28 rules in two families. The ids are the reconciliation contract: they are
+31 rules in two families. The ids are the reconciliation contract: they are
 byte-identical to the Rust engine's and to the rule table on
 [aeolint.dev](https://aeolint.dev).
 
 | Family | Rules |
 |---|---|
-| `seo` | `title-missing`, `title-length`, `description-missing`, `description-length`, `h1-missing`, `h1-multiple`, `heading-order`, `canonical-missing`, `canonical-invalid`, `robots-missing`, `sitemap-missing`, `img-alt-missing`, `opengraph-missing` |
+| `seo` | `title-missing`, `title-length`, `description-missing`, `description-length`, `h1-missing`, `h1-multiple`, `heading-order`, `canonical-missing`, `canonical-invalid`, `robots-missing`, `sitemap-missing`, `img-alt-missing`, `opengraph-missing`, `http-status`, `x-robots-tag`, `link-canonical-conflict` |
 | `aeo` | `ai-crawler-blocked`, `ai-crawler-not-allowed`, `ai-crawlers-robots-missing`, `llms-txt-missing`, `llms-txt-empty`, `llms-txt-title-missing`, `llms-txt-summary-missing`, `llms-txt-links-missing`, `llms-txt-link-format`, `jsonld-missing`, `jsonld-invalid`, `jsonld-type-suboptimal`, `content-thin`, `question-headings-missing`, `tldr-missing` |
+
+Three of the SEO rules read the **response headers**, not the body — that is
+why `Fetched` carries `status` and `headers`:
+
+| Rule | Severity | What it checks |
+|---|---|---|
+| `seo/http-status` | Error | The final response status is 2xx — auditing a 404 audits the error page. |
+| `seo/x-robots-tag` | Info | The `X-Robots-Tag` header does not say `noindex` / `nofollow` — and if it does while the markup claims to be indexable, it says so. |
+| `seo/link-canonical-conflict` | Error | The `Link: rel=canonical` header and the page's `<link rel="canonical">` name the same URL. |
 
 `RULES` and `RULE_IDS` are exported for UIs that want to render the whole
 table rather than only the findings.
@@ -91,12 +100,29 @@ sets. A case looks like this:
   "robots": null,
   "sitemap": null,
   "llms": null,
+  "status": 200,
+  "headers": {},
   "expect": ["seo/title-missing"]
 }
 ```
 
 `expect` is the **set** of rule ids the case must fire — order does not
-matter. The Rust test lives in the CLI repo and reads this same file.
+matter. `status` and `headers` feed the response-header rules.
+
+A case may also carry a `severities` map. When it does, **both** engines
+compare the severity as well as the id — so a rule that changes level on
+one side only cannot slip through:
+
+```json
+{
+  "id": "aeo/llms-txt-missing",
+  "…": "…",
+  "expect": ["aeo/llms-txt-missing"],
+  "severities": { "aeo/llms-txt-missing": "info" }
+}
+```
+
+The Rust test lives in the CLI repo and reads this same file.
 
 The TypeScript side reads it in `test/corpus.test.ts`.
 
@@ -123,15 +149,14 @@ implemented — but it agrees with the Rust engine on every realistic page.
 npm install
 npm test              # vitest
 npx tsc --noEmit      # typecheck
-npm run build         # tsc -> dist/, plus the contract projection
+npm run build         # tsc -> dist/, plus the contract copy
 ```
 
-`src/types.ts` is the **contract** and is not edited. It ends with an
-implementation-less `export function audit(...)` signature, which TypeScript
-only accepts inside a `.d.ts` file. `scripts/gen-types.mjs` projects the
-contract into `build/types.d.ts` (compile time) and
-`scripts/finalize-types.mjs` folds the path alias back into a relative
-import (publish time), so the published package is self-contained.
+`src/types.d.ts` is the **contract** and is not edited. It is a `.d.ts`
+declaration file, so the implementation-less `export declare function
+audit(...)` signature compiles as-is — no path alias, no code generation.
+`scripts/copy-contract.mjs` copies the one file `tsc` does not emit into
+`dist/`, so the published package is self-contained.
 
 ## License
 

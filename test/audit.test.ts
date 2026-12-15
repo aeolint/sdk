@@ -36,9 +36,9 @@ function cleanSite() {
 // ---------------------------------------------------------------------------
 
 describe('the rule registry', () => {
-  it('implements exactly 28 rules', () => {
-    expect(RULE_COUNT).toBe(28);
-    expect(RULE_IDS.length).toBe(28);
+  it('implements exactly 31 rules', () => {
+    expect(RULE_COUNT).toBe(31);
+    expect(RULE_IDS.length).toBe(31);
   });
 
   it('has no duplicate rule ids', () => {
@@ -51,8 +51,8 @@ describe('the rule registry', () => {
     }
   });
 
-  it('splits 13 SEO rules and 15 AEO rules', () => {
-    expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(13);
+  it('splits 16 SEO rules and 15 AEO rules', () => {
+    expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(16);
     expect(RULES.filter((r) => r.family === 'aeo')).toHaveLength(15);
   });
 
@@ -76,15 +76,20 @@ describe('the rule registry', () => {
       'seo/sitemap-missing': ['warning'],
       'seo/img-alt-missing': ['error'],
       'seo/opengraph-missing': ['warning'],
-      'aeo/ai-crawler-blocked': ['error'],
+      'seo/http-status': ['error'],
+      'seo/x-robots-tag': ['info'],
+      'seo/link-canonical-conflict': ['error'],
+      // A search-citation crawler that is blocked is an error; a training
+      // crawler that is blocked is only a warning.
+      'aeo/ai-crawler-blocked': ['error', 'warning'],
       'aeo/ai-crawler-not-allowed': ['info'],
       'aeo/ai-crawlers-robots-missing': ['warning'],
-      'aeo/llms-txt-missing': ['warning'],
-      'aeo/llms-txt-empty': ['error'],
-      'aeo/llms-txt-title-missing': ['warning'],
+      'aeo/llms-txt-missing': ['info'],
+      'aeo/llms-txt-empty': ['warning'],
+      'aeo/llms-txt-title-missing': ['info'],
       'aeo/llms-txt-summary-missing': ['info'],
-      'aeo/llms-txt-links-missing': ['warning'],
-      'aeo/llms-txt-link-format': ['info'],
+      'aeo/llms-txt-links-missing': ['info'],
+      'aeo/llms-txt-link-format': ['warning'],
       'aeo/jsonld-missing': ['warning'],
       'aeo/jsonld-invalid': ['error'],
       'aeo/jsonld-type-suboptimal': ['info'],
@@ -107,13 +112,13 @@ describe('presets', () => {
   it('recommended runs both families', () => {
     expect(presetIncludesFamily('recommended', 'seo')).toBe(true);
     expect(presetIncludesFamily('recommended', 'aeo')).toBe(true);
-    expect(rulesForPreset('recommended')).toBe(28);
+    expect(rulesForPreset('recommended')).toBe(31);
   });
 
   it('seo runs only the SEO family', () => {
     expect(presetIncludesFamily('seo', 'seo')).toBe(true);
     expect(presetIncludesFamily('seo', 'aeo')).toBe(false);
-    expect(rulesForPreset('seo')).toBe(13);
+    expect(rulesForPreset('seo')).toBe(16);
   });
 
   it('aeo runs only the AEO family', () => {
@@ -133,10 +138,10 @@ describe('presets', () => {
   });
 
   it('reports the number of rules it ran', () => {
-    expect(audit(cleanSite(), { preset: 'seo' }).rulesChecked).toBe(13);
+    expect(audit(cleanSite(), { preset: 'seo' }).rulesChecked).toBe(16);
     expect(audit(cleanSite(), { preset: 'aeo' }).rulesChecked).toBe(15);
-    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(28);
-    expect(audit(cleanSite()).rulesTotal).toBe(28);
+    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(31);
+    expect(audit(cleanSite()).rulesTotal).toBe(31);
   });
 });
 

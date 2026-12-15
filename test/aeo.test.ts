@@ -34,7 +34,7 @@ function resourcesWithRobots(robots: string): Resources {
 // ---------------------------------------------------------------------------
 
 describe('aeo/ai-crawler-blocked', () => {
-  it('flags a crawler blocked with Disallow: /', () => {
+  it('flags a search-citation crawler blocked with Disallow: / as an error', () => {
     const findings = aeo.aiCrawlerRule(
       resourcesWithRobots('User-agent: OAI-SearchBot\nDisallow: /\n'),
     );
@@ -42,6 +42,17 @@ describe('aeo/ai-crawler-blocked', () => {
     expect(f).toBeDefined();
     expect(f!.severity).toBe('error');
     expect(f!.message).toContain('OAI-SearchBot');
+    expect(f!.message).toContain('search-citation');
+  });
+
+  it('flags a training crawler blocked with Disallow: / as a warning', () => {
+    const findings = aeo.aiCrawlerRule(
+      resourcesWithRobots('User-agent: GPTBot\nDisallow: /\n'),
+    );
+    const f = findRule(findings, 'aeo/ai-crawler-blocked');
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe('warning');
+    expect(f!.message).toContain('GPTBot');
   });
 
   it('flags a crawler blocked with a narrow path', () => {
@@ -56,7 +67,7 @@ describe('aeo/ai-crawler-blocked', () => {
   it('does not flag explicitly allowed crawlers', () => {
     const findings = aeo.aiCrawlerRule(
       resourcesWithRobots(
-        'User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n',
+        'User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n',
       ),
     );
     expect(hasRule(findings, 'aeo/ai-crawler-blocked')).toBe(false);
@@ -69,6 +80,19 @@ describe('aeo/ai-crawler-blocked', () => {
     );
     expect(hasRule(findings, 'aeo/ai-crawler-blocked')).toBe(false);
   });
+
+  it('never reports a user-triggered crawler — robots.txt does not govern it', () => {
+    for (const bot of ['ChatGPT-User', 'Claude-User', 'Perplexity-User']) {
+      const findings = aeo.aiCrawlerRule(
+        resourcesWithRobots(`User-agent: ${bot}\nDisallow: /\n`),
+      );
+      // The user-triggered bot itself is never reported: it does not read
+      // robots.txt, so a rule about it would be advice you cannot act on in
+      // that file.
+      expect(findings.some((f) => f.message.includes(bot))).toBe(false);
+      expect(findings.some((f) => f.message.includes(bot))).toBe(false);
+    }
+  });
 });
 
 describe('aeo/ai-crawler-not-allowed', () => {
@@ -79,10 +103,12 @@ describe('aeo/ai-crawler-not-allowed', () => {
     expect(f!.severity).toBe('info');
   });
 
-  it('reports once per crawler that has no explicit group', () => {
+  it('reports once per robots.txt-governed crawler that has no explicit group', () => {
     const findings = aeo.aiCrawlerRule(resourcesWithRobots('User-agent: *\nAllow: /\n'));
     const count = findings.filter((f) => f.rule === 'aeo/ai-crawler-not-allowed').length;
-    expect(count).toBe(5);
+    // The eight robots.txt-governed crawlers — the three user-triggered ones
+    // are not governed by robots.txt and never appear.
+    expect(count).toBe(8);
   });
 
   it('does not report a crawler with an explicit group', () => {
@@ -93,7 +119,16 @@ describe('aeo/ai-crawler-not-allowed', () => {
       .filter((f) => f.rule === 'aeo/ai-crawler-not-allowed')
       .map((f) => f.message);
     expect(bots.some((m) => m.includes('ClaudeBot'))).toBe(false);
-    expect(bots.length).toBe(4);
+    expect(bots.length).toBe(7);
+  });
+
+  it('says which class the crawler belongs to', () => {
+    const findings = aeo.aiCrawlerRule(resourcesWithRobots('User-agent: *\nAllow: /\n'));
+    const messages = findings
+      .filter((f) => f.rule === 'aeo/ai-crawler-not-allowed')
+      .map((f) => f.message);
+    expect(messages.some((m) => m.includes('search-citation crawler'))).toBe(true);
+    expect(messages.some((m) => m.includes('training crawler'))).toBe(true);
   });
 });
 
@@ -118,11 +153,13 @@ describe('aeo/ai-crawlers-robots-missing', () => {
 // ---------------------------------------------------------------------------
 
 describe('aeo/llms-txt-missing', () => {
-  it('flags a missing llms.txt', () => {
+  it('flags a missing llms.txt as informational', () => {
     const findings = aeo.llmsTxtRule({});
     const f = findRule(findings, 'aeo/llms-txt-missing');
     expect(f).toBeDefined();
-    expect(f!.severity).toBe('warning');
+    // A missing llms.txt is a fact about the site, not a defect: the
+    // 29-site audit found no correlation with AI citation rate.
+    expect(f!.severity).toBe('info');
   });
 
   it('does not flag a well-formed llms.txt', () => {
@@ -139,7 +176,8 @@ describe('aeo/llms-txt-empty', () => {
     const findings = aeo.llmsTxtRule({ llmsTxt: '   \n  ' });
     const f = findRule(findings, 'aeo/llms-txt-empty');
     expect(f).toBeDefined();
-    expect(f!.severity).toBe('error');
+    // The file is there but useless — that is a real problem.
+    expect(f!.severity).toBe('warning');
   });
 
   it('does not flag a non-empty llms.txt', () => {
@@ -209,7 +247,8 @@ describe('aeo/llms-txt-link-format', () => {
     });
     const f = findRule(findings, 'aeo/llms-txt-link-format');
     expect(f).toBeDefined();
-    expect(f!.severity).toBe('info');
+    // A link that exists but is malformed is a real problem.
+    expect(f!.severity).toBe('warning');
     expect(f!.message).toContain('1');
   });
 

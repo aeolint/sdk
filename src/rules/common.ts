@@ -85,7 +85,15 @@ export class Doc {
     return undefined;
   }
 
-  /** The visible text of the body (scripts and styles *not* stripped). */
+  /**
+   * The visible text of the body.
+   *
+   * Scripts and styles are **not** stripped. The Rust engine walks every
+   * descendant text node, and the contents of `<script>` and `<style>` are
+   * text nodes, so their source ends up in the result. That is the
+   * behaviour both engines implement — the Rust port reproduces it exactly
+   * — so the two stay reconciled.
+   */
   visibleText(): string {
     let text = '';
     for (const el of this.selectElements('body')) {
@@ -103,17 +111,25 @@ export class Doc {
 /**
  * Parse a tag-name selector such as `"h1, h2, h3"`.
  *
- * Returns `null` for anything we do not support — the Rust code returns an
- * empty result set for an unparsable selector, which is the same thing.
+ * Returns `null` for anything we do not support. A selector we cannot parse
+ * is a **bug in the rule**, not a fact about the page, so the failure is
+ * reported on stderr — silently returning an empty set would turn a typo
+ * into "the page has nothing".
  */
 function parseTagSelector(selector: string): string[] | null {
   const parts = selector
     .split(',')
     .map((p) => p.trim().toLowerCase())
     .filter((p) => p.length > 0);
-  if (parts.length === 0) return null;
+  if (parts.length === 0) {
+    console.error(`aeolint: unsupported CSS selector ${JSON.stringify(selector)}`);
+    return null;
+  }
   for (const part of parts) {
-    if (!/^[a-z][a-z0-9-]*$/.test(part)) return null;
+    if (!/^[a-z][a-z0-9-]*$/.test(part)) {
+      console.error(`aeolint: unsupported CSS selector ${JSON.stringify(selector)}`);
+      return null;
+    }
   }
   return parts;
 }

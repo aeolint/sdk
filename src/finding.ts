@@ -5,7 +5,7 @@
  * TypeScript contract (`src/types.ts`) uses.
  */
 
-import type { Family, Finding, Severity } from 'aeolint-contract';
+import type { Family, Finding, Severity } from './types.js';
 
 export type { Family, Finding, Severity };
 

@@ -3,11 +3,21 @@
  * Generate `fixtures/corpus.json`.
  *
  * The corpus is the reconciliation baseline: the Rust engine reads the same
- * file and compares its rule id sets against the TypeScript SDK's. It is
- * generated rather than hand-written so that the "clean" baseline stays
- * consistent — every case that is not about robots.txt / sitemap.xml /
- * llms.txt gets the clean versions of those three resources, so the only
- * rules that fire are the ones the case is about.
+ * file and compares its rule id sets **and severities** against the
+ * TypeScript SDK's. It is generated rather than hand-written so that the
+ * "clean" baseline stays consistent — every case that is not about
+ * robots.txt / sitemap.xml / llms.txt gets the clean versions of those three
+ * resources, so the only rules that fire are the ones the case is about.
+ *
+ * Case fields:
+ * - `html`      the page body
+ * - `robots` / `sitemap` / `llms`  the site-level resources (`null` = absent)
+ * - `status`    the HTTP status of the page response (default 200)
+ * - `headers`   the response headers, lowercase keys (default `{}`)
+ * - `expect`    the SET of rule ids that must fire
+ * - `severities` optional map of rule id -> expected severity. When present
+ *   both engines compare the severity too; when absent only the id set is
+ *   compared.
  *
  * Run: `node scripts/gen-corpus.mjs`
  */
@@ -29,16 +39,25 @@ const CLEAN_CANONICAL = 'https://example.com/page';
 const CLEAN_ROBOTS = `User-agent: OAI-SearchBot
 Allow: /
 
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
 User-agent: ClaudeBot
 Allow: /
 
-User-agent: PerplexityBot
+User-agent: Google-Extended
 Allow: /
 
-User-agent: Google-Extended
+User-agent: CCBot
+Allow: /
+
+User-agent: Bytespider
 Allow: /
 `;
 
@@ -120,7 +139,10 @@ const RICH_BODY = `<h1>What is AEO (Answer Engine Optimization)?</h1>
  * @property {string|null} robots
  * @property {string|null} sitemap
  * @property {string|null} llms
+ * @property {number} status
+ * @property {Record<string,string>} headers
  * @property {string[]} expect
+ * @property {Record<string,string>} [severities]
  */
 
 /** @type {Case[]} */
@@ -132,6 +154,8 @@ function add(c) {
     robots: CLEAN_ROBOTS,
     sitemap: CLEAN_SITEMAP,
     llms: CLEAN_LLMS,
+    status: 200,
+    headers: {},
     ...c,
   });
 }
@@ -267,28 +291,69 @@ add({
   expect: ['seo/opengraph-missing'],
 });
 
+// ---- SEO family: the response headers --------------------------------------
+
+add({
+  id: 'seo/http-status',
+  html: page({ body: RICH_BODY }),
+  status: 404,
+  expect: ['seo/http-status'],
+  severities: { 'seo/http-status': 'error' },
+});
+
+add({
+  id: 'seo/x-robots-tag',
+  html: page({ body: RICH_BODY }),
+  headers: { 'x-robots-tag': 'noindex, nofollow' },
+  expect: ['seo/x-robots-tag'],
+  severities: { 'seo/x-robots-tag': 'info' },
+});
+
+add({
+  id: 'seo/link-canonical-conflict',
+  html: page({ body: RICH_BODY }),
+  headers: { link: '<https://example.com/other>; rel="canonical"' },
+  expect: ['seo/link-canonical-conflict'],
+  severities: { 'seo/link-canonical-conflict': 'error' },
+});
+
 // ---- AEO / GEO family -----------------------------------------------------
 
 add({
   id: 'aeo/ai-crawler-blocked',
   html: page({ body: RICH_BODY }),
-  robots: 'User-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n',
+  robots: 'User-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n',
   expect: ['aeo/ai-crawler-blocked'],
+  // A search-citation crawler that is blocked is an error.
+  severities: { 'aeo/ai-crawler-blocked': 'error' },
 });
 
 add({
   id: 'aeo/ai-crawler-blocked-narrow',
   html: page({ body: RICH_BODY }),
-  robots: 'User-agent: PerplexityBot\nDisallow: /private\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n',
+  robots: 'User-agent: PerplexityBot\nDisallow: /private\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n',
   expect: ['aeo/ai-crawler-blocked'],
+  severities: { 'aeo/ai-crawler-blocked': 'error' },
+});
+
+add({
+  id: 'aeo/ai-crawler-blocked-training',
+  html: page({ body: RICH_BODY }),
+  // A training crawler that is blocked is only a warning — blocking it is
+  // the site's own choice.
+  robots: 'User-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n',
+  expect: ['aeo/ai-crawler-blocked'],
+  severities: { 'aeo/ai-crawler-blocked': 'warning' },
 });
 
 add({
   id: 'aeo/ai-crawler-not-allowed',
   html: page({ body: RICH_BODY }),
   robots: 'User-agent: *\nAllow: /\n',
-  // Fires once per crawler that has no explicit group (all five).
+  // Fires once per crawler that has no explicit group (all eight
+  // robots.txt-governed crawlers).
   expect: ['aeo/ai-crawler-not-allowed'],
+  severities: { 'aeo/ai-crawler-not-allowed': 'info' },
 });
 
 add({
@@ -303,6 +368,8 @@ add({
   html: page({ body: RICH_BODY }),
   llms: null,
   expect: ['aeo/llms-txt-missing'],
+  // A missing llms.txt is informational, not a warning.
+  severities: { 'aeo/llms-txt-missing': 'info' },
 });
 
 add({
@@ -310,6 +377,8 @@ add({
   html: page({ body: RICH_BODY }),
   llms: '   \n  \n',
   expect: ['aeo/llms-txt-empty'],
+  // An empty llms.txt is a real problem — the file is there but useless.
+  severities: { 'aeo/llms-txt-empty': 'warning' },
 });
 
 add({
@@ -317,6 +386,7 @@ add({
   html: page({ body: RICH_BODY }),
   llms: '> A summary line.\n\n- [Start](https://example.com/s): desc.\n',
   expect: ['aeo/llms-txt-title-missing'],
+  severities: { 'aeo/llms-txt-title-missing': 'info' },
 });
 
 add({
@@ -324,6 +394,7 @@ add({
   html: page({ body: RICH_BODY }),
   llms: '# AEOLint\n\n## Docs\n- [Start](https://example.com/s): desc.\n',
   expect: ['aeo/llms-txt-summary-missing'],
+  severities: { 'aeo/llms-txt-summary-missing': 'info' },
 });
 
 add({
@@ -331,6 +402,7 @@ add({
   html: page({ body: RICH_BODY }),
   llms: '# AEOLint\n\n> A summary line.\n',
   expect: ['aeo/llms-txt-links-missing'],
+  severities: { 'aeo/llms-txt-links-missing': 'info' },
 });
 
 add({
@@ -339,6 +411,8 @@ add({
   llms:
     '# AEOLint\n\n> A summary line.\n\n## Docs\n- [Start](https://example.com/s)\n- [Rules](https://example.com/r): the rules.\n',
   expect: ['aeo/llms-txt-link-format'],
+  // A link that exists but is malformed is a real problem.
+  severities: { 'aeo/llms-txt-link-format': 'warning' },
 });
 
 add({
@@ -447,11 +521,24 @@ add({
   expect: [],
 });
 
+add({
+  id: 'clean/indexable-headers',
+  html: page({ body: RICH_BODY }),
+  status: 200,
+  // A 200 with an `X-Robots-Tag` that does not forbid indexing, and a
+  // `Link` header that agrees with the page canonical.
+  headers: {
+    'x-robots-tag': 'max-snippet:-1',
+    link: '<https://example.com/page>; rel="canonical"',
+  },
+  expect: [],
+});
+
 // --- Write -----------------------------------------------------------------
 
 const corpus = {
   $comment:
-    'Reconciliation corpus. The Rust engine (aeolint/crates/aeolint) reads this exact file and compares its rule id sets against the TypeScript SDK\'s. Format: each case carries a page HTML plus optional robots.txt / sitemap.xml / llms.txt bodies; `expect` is the SET of rule ids that must fire. Order does not matter.',
+    'Reconciliation corpus. The Rust engine (aeolint/crates/aeolint) reads this exact file and compares its rule id sets — and, where a case carries `severities`, the severities too — against the TypeScript SDK\'s. Format: each case carries a page HTML plus optional robots.txt / sitemap.xml / llms.txt bodies, an optional HTTP `status` and `headers` for the response-header rules; `expect` is the SET of rule ids that must fire. Order does not matter.',
   cases,
 };
 

@@ -15,9 +15,24 @@ import { attrOf, displayLen, normalizeWs, Doc } from './common.js';
 /** Rule id prefix for this family. */
 export const FAMILY = 'seo' as const;
 
+/**
+ * The response metadata the header rules need.
+ *
+ * The same shape the Rust `Page` carries: `status` is the final HTTP status
+ * code after redirects (`0` when unknown), and `headers` is keyed by the
+ * lowercased header name.
+ */
+export interface PageResponse {
+  /** The final HTTP status code. `0` when unknown. */
+  status: number;
+  /** The response headers, with lowercase names. */
+  headers: Record<string, string>;
+}
+
 /** Run every SEO rule against the given document. */
 export function run(
   doc: Doc,
+  page: PageResponse,
   robotsPresent: boolean,
   sitemapPresent: boolean,
 ): Finding[] {
@@ -30,6 +45,9 @@ export function run(
   findings.push(...robotsSitemapRule(robotsPresent, sitemapPresent));
   findings.push(...imgAltRule(doc));
   findings.push(...opengraphRule(doc));
+  findings.push(...httpStatusRule(page));
+  findings.push(...xRobotsTagRule(doc, page));
+  findings.push(...linkCanonicalConflictRule(doc, page));
   return findings;
 }
 
@@ -275,7 +293,19 @@ export function canonicalRule(doc: Doc): Finding[] {
   return [];
 }
 
-/** SEO-06 — robots.txt and sitemap.xml must be reachable. */
+/**
+ * SEO-06 — robots.txt and sitemap.xml must be reachable **and look like
+ * what they claim to be**.
+ *
+ * "The request came back" is not the same as "the file exists". A server
+ * that answers every path with `200 OK` and an HTML error page would make
+ * a presence-only test report a healthy robots.txt while the crawler sees
+ * an HTML document. So the body is checked too: it must not be an HTML
+ * document.
+ *
+ * The rule ids are unchanged — this is a change of what "present" means,
+ * not a new rule.
+ */
 export function robotsSitemapRule(
   robotsPresent: boolean,
   sitemapPresent: boolean,
@@ -289,7 +319,7 @@ export function robotsSitemapRule(
             'seo/robots-missing',
             FAMILY,
             'warning',
-            'robots.txt could not be fetched.',
+            'robots.txt could not be fetched, or the response was not a robots.txt.',
             'Publish a robots.txt at the site root so crawlers know what to fetch.',
           ),
           'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml',
@@ -306,7 +336,7 @@ export function robotsSitemapRule(
             'seo/sitemap-missing',
             FAMILY,
             'warning',
-            'sitemap.xml could not be fetched.',
+            'sitemap.xml could not be fetched, or the response was not a sitemap.',
             'Publish a sitemap.xml listing the important pages of the site.',
           ),
           '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://example.com/</loc></url>\n</urlset>',
@@ -368,4 +398,198 @@ export function opengraphRule(doc: Doc): Finding[] {
     );
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// SEO-09..11 — the response, not just the body
+// ---------------------------------------------------------------------------
+
+/**
+ * SEO-09 — the final response status must be 2xx.
+ *
+ * Auditing a 404 page is auditing the error page, not the site. A non-2xx
+ * final status means the page a crawler got is not the page you meant to
+ * publish, so every other finding on it is about the wrong document.
+ *
+ * A status of `0` means "unknown" — a local build, or a fetch that never
+ * happened. It is not a failure, so nothing is reported.
+ */
+export function httpStatusRule(page: PageResponse): Finding[] {
+  if (page.status === 0 || (page.status >= 200 && page.status < 300)) {
+    return [];
+  }
+  return [
+    withLocation(
+      finding(
+        'seo/http-status',
+        FAMILY,
+        'error',
+        `The page was served with HTTP ${page.status} — the findings below describe an error page, not the intended content.`,
+        'Fix the URL or the response so the audited page returns 2xx.',
+      ),
+      `HTTP ${page.status}`,
+    ),
+  ];
+}
+
+/**
+ * SEO-10 — `X-Robots-Tag` in the response headers.
+ *
+ * The header is the server-side twin of `<meta name="robots">`. When it
+ * says `noindex` the page will not be indexed even though its HTML may
+ * look perfectly indexable — so the finding points out that contradiction
+ * rather than calling it an error: `noindex` is often deliberate.
+ */
+export function xRobotsTagRule(doc: Doc, page: PageResponse): Finding[] {
+  const raw = page.headers['x-robots-tag'];
+  if (raw === undefined) return [];
+  const directives = raw.toLowerCase();
+  const blocked: string[] = [];
+  if (directives.includes('noindex')) blocked.push('noindex');
+  if (directives.includes('nofollow')) blocked.push('nofollow');
+  if (blocked.length === 0) return [];
+
+  // Does the page itself claim to be indexable?
+  const metaRobots = (doc.metaFirst('robots') ?? '').toLowerCase();
+  const bodySaysNoindex = metaRobots.includes('noindex');
+  const contradiction = blocked.includes('noindex') && !bodySaysNoindex;
+
+  let detail = '';
+  if (contradiction) {
+    detail = " The page's own markup does not say noindex, so the header contradicts it.";
+  } else if (bodySaysNoindex) {
+    detail = ' The page\'s <meta name="robots"> agrees.';
+  }
+
+  return [
+    withLocation(
+      finding(
+        'seo/x-robots-tag',
+        FAMILY,
+        'info',
+        `The response header \`X-Robots-Tag: ${raw.trim()}\` keeps this page out of the index.${detail}`,
+        'If the page should be indexed, remove the `noindex` directive from the `X-Robots-Tag` header.',
+      ),
+      'X-Robots-Tag',
+    ),
+  ];
+}
+
+/**
+ * SEO-11 — the `Link: rel=canonical` header must agree with the page.
+ *
+ * A server may send the canonical URL in a header as well as in the HTML.
+ * When the two disagree, crawlers that read the header and crawlers that
+ * read the markup end up with two different answers about which URL is the
+ * real one — and the site splits its own signals.
+ */
+export function linkCanonicalConflictRule(doc: Doc, page: PageResponse): Finding[] {
+  const headerCanonical = headerCanonicalUrl(page);
+  if (headerCanonical === undefined) return [];
+  const pageCanonical = doc.canonical();
+  if (pageCanonical === undefined) {
+    // Only one source of truth — no conflict.
+    return [];
+  }
+
+  const headerUrl = normalizeCanonical(headerCanonical);
+  const pageUrl = normalizeCanonical(pageCanonical);
+  if (headerUrl === pageUrl) return [];
+
+  return [
+    withLocation(
+      finding(
+        'seo/link-canonical-conflict',
+        FAMILY,
+        'error',
+        `The \`Link: rel=canonical\` header points at ${headerUrl} but the page's <link rel="canonical"> points at ${pageUrl}.`,
+        'Make the `Link` header and the `<link rel="canonical">` element name the same URL.',
+      ),
+      'Link: rel=canonical',
+    ),
+  ];
+}
+
+/**
+ * The canonical URL carried by the `Link` response header, if any.
+ *
+ * A `Link` header may carry several relations, comma-separated:
+ * `Link: <https://a.example/>; rel="canonical", <https://b.example/>; rel="preload"`.
+ * Only the `canonical` relation counts.
+ */
+export function headerCanonicalUrl(page: PageResponse): string | undefined {
+  const raw = page.headers['link'];
+  if (raw === undefined) return undefined;
+  for (const part of splitLinkHeader(raw)) {
+    const semi = part.indexOf(';');
+    const target = (semi === -1 ? part : part.slice(0, semi)).trim()
+      .replace(/^</, '')
+      .replace(/>$/, '')
+      .trim();
+    if (target === '') continue;
+    const params = semi === -1 ? '' : part.slice(semi + 1);
+    if (paramsHaveRel(params, 'canonical')) return target;
+  }
+  return undefined;
+}
+
+/**
+ * Split a `Link` header into its link-values.
+ *
+ * Commas inside `<...>` (the target URI) do not separate link-values, so
+ * the split has to respect the angle brackets.
+ */
+export function splitLinkHeader(raw: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let inAngle = false;
+  let inQuotes = false;
+  for (const ch of raw) {
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      current += ch;
+    } else if (ch === '<' && !inQuotes) {
+      inAngle = true;
+      current += ch;
+    } else if (ch === '>' && !inQuotes) {
+      inAngle = false;
+      current += ch;
+    } else if (ch === ',' && !inAngle && !inQuotes) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim() !== '') parts.push(current);
+  return parts;
+}
+
+/** Does the parameter list of a link-value carry `rel="canonical"`? */
+function paramsHaveRel(params: string, wanted: string): boolean {
+  for (const param of params.split(';')) {
+    const eq = param.indexOf('=');
+    if (eq === -1) continue;
+    const key = param.slice(0, eq).trim();
+    if (key.toLowerCase() !== 'rel') continue;
+    const value = param.slice(eq + 1).trim().replace(/^"|"$/g, '');
+    for (const rel of value.split(/\s+/)) {
+      if (rel.toLowerCase() === wanted) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Normalize a canonical URL so two spellings of the same URL compare equal.
+ *
+ * Only the trailing slash is normalized: `https://example.com/page` and
+ * `https://example.com/page/` are the same page to a crawler, but a
+ * relative vs. absolute URL is a genuine difference the header rule
+ * reports on its own.
+ */
+function normalizeCanonical(url: string): string {
+  const trimmed = url.trim();
+  if (trimmed.length > 1) return trimmed.replace(/\/+$/, '');
+  return trimmed;
 }

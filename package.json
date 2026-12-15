@@ -34,9 +34,8 @@
     "node": ">=18"
   },
   "scripts": {
-    "gen-types": "node scripts/gen-types.mjs",
-    "build": "npm run gen-types && tsc -p tsconfig.build.json && node scripts/finalize-types.mjs",
-    "typecheck": "npm run gen-types && tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-contract.mjs",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build"

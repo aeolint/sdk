@@ -3,6 +3,9 @@
  *
  * 规则引擎与外界的接口。CLI（Rust）、webapp（worker）、MCP server 共用这套形状。
  *
+ * 这是一个 **`.d.ts` 声明文件**：它只描述形状，没有实现。`audit` 的实现在
+ * `src/index.ts` 里 —— 这里是它的签名，两边必须一致。
+ *
  * 设计要点：
  * - **引擎不碰网络**。抓取由外面做完，把结果塞进 SiteInput 传进来。
  *   这样同一份引擎能跑在 worker 里、浏览器里、CI 里。
@@ -85,4 +88,4 @@ export interface Report {
 }
 
 /** 审计一个站点。纯函数：同样的输入给同样的输出，不碰网络、不读时钟。 */
-export function audit(site: SiteInput, opts?: { preset?: Preset }): Report;
+export declare function audit(site: SiteInput, opts?: { preset?: Preset }): Report;

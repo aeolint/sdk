@@ -14,7 +14,7 @@ import { sortBySeverity, type Finding } from './finding.js';
 import { Doc } from './rules/common.js';
 import * as seo from './rules/seo.js';
 import * as aeo from './rules/aeo.js';
-import type { Family, Fetched, Preset, Report, SiteInput } from 'aeolint-contract';
+import type { Family, Fetched, Preset, Report, SiteInput } from './types.js';
 
 export type {
   Family,
@@ -24,7 +24,7 @@ export type {
   Report,
   Severity,
   SiteInput,
-} from 'aeolint-contract';
+} from './types.js';
 export { score, countBySeverity, type Score } from './score.js';
 export { sortBySeverity } from './finding.js';
 export { Doc } from './rules/common.js';
@@ -66,21 +66,24 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'seo/heading-order', family: 'seo', severity: 'warning', checks: 'Heading levels do not skip (no h1 -> h3).' },
   { id: 'seo/canonical-missing', family: 'seo', severity: 'error', checks: 'A canonical link exists.' },
   { id: 'seo/canonical-invalid', family: 'seo', severity: 'error', alsoSeverity: 'warning', checks: 'The canonical URL is present and absolute (empty href -> Error, relative -> Warning).' },
-  { id: 'seo/robots-missing', family: 'seo', severity: 'warning', checks: 'robots.txt is reachable.' },
-  { id: 'seo/sitemap-missing', family: 'seo', severity: 'warning', checks: 'sitemap.xml is reachable.' },
+  { id: 'seo/robots-missing', family: 'seo', severity: 'warning', checks: 'robots.txt is reachable and looks like a robots.txt.' },
+  { id: 'seo/sitemap-missing', family: 'seo', severity: 'warning', checks: 'sitemap.xml is reachable and looks like a sitemap.' },
   { id: 'seo/img-alt-missing', family: 'seo', severity: 'error', checks: 'Every <img> has an alt attribute.' },
   { id: 'seo/opengraph-missing', family: 'seo', severity: 'warning', checks: 'og:title, og:description and og:image are all present.' },
+  { id: 'seo/http-status', family: 'seo', severity: 'error', checks: 'The final response status is 2xx.' },
+  { id: 'seo/x-robots-tag', family: 'seo', severity: 'info', checks: 'The X-Robots-Tag response header does not say noindex / nofollow.' },
+  { id: 'seo/link-canonical-conflict', family: 'seo', severity: 'error', checks: 'The Link: rel=canonical header agrees with the page canonical.' },
 
   // ---- AEO / GEO family: the increment for the AI era ----
-  { id: 'aeo/ai-crawler-blocked', family: 'aeo', severity: 'error', checks: 'robots.txt does not block the AI crawlers.' },
+  { id: 'aeo/ai-crawler-blocked', family: 'aeo', severity: 'error', alsoSeverity: 'warning', checks: 'robots.txt does not block the AI crawlers (search-citation -> Error, training -> Warning).' },
   { id: 'aeo/ai-crawler-not-allowed', family: 'aeo', severity: 'info', checks: 'The AI crawlers have an explicit User-agent group.' },
   { id: 'aeo/ai-crawlers-robots-missing', family: 'aeo', severity: 'warning', checks: 'robots.txt exists at all, so crawler access can be verified.' },
-  { id: 'aeo/llms-txt-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt exists at the site root.' },
-  { id: 'aeo/llms-txt-empty', family: 'aeo', severity: 'error', checks: '/llms.txt is not empty.' },
-  { id: 'aeo/llms-txt-title-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt has an H1 title.' },
+  { id: 'aeo/llms-txt-missing', family: 'aeo', severity: 'info', checks: '/llms.txt exists at the site root (optional — informational).' },
+  { id: 'aeo/llms-txt-empty', family: 'aeo', severity: 'warning', checks: '/llms.txt is not empty.' },
+  { id: 'aeo/llms-txt-title-missing', family: 'aeo', severity: 'info', checks: '/llms.txt has an H1 title.' },
   { id: 'aeo/llms-txt-summary-missing', family: 'aeo', severity: 'info', checks: '/llms.txt has a blockquote summary.' },
-  { id: 'aeo/llms-txt-links-missing', family: 'aeo', severity: 'warning', checks: '/llms.txt links to key pages.' },
-  { id: 'aeo/llms-txt-link-format', family: 'aeo', severity: 'info', checks: 'Links use the `- [Title](url): description` format.' },
+  { id: 'aeo/llms-txt-links-missing', family: 'aeo', severity: 'info', checks: '/llms.txt links to key pages.' },
+  { id: 'aeo/llms-txt-link-format', family: 'aeo', severity: 'warning', checks: 'Links use the `- [Title](url): description` format.' },
   { id: 'aeo/jsonld-missing', family: 'aeo', severity: 'warning', checks: 'JSON-LD structured data exists.' },
   { id: 'aeo/jsonld-invalid', family: 'aeo', severity: 'error', checks: 'The JSON-LD block is syntactically valid JSON.' },
   { id: 'aeo/jsonld-type-suboptimal', family: 'aeo', severity: 'info', checks: 'A high-value type (FAQPage, HowTo, Article, Organization) is used.' },
@@ -139,6 +142,40 @@ function isPresent(resource: Fetched | undefined): resource is Fetched & {
 }
 
 /**
+ * Does this body look like an HTML document?
+ *
+ * A server that answers every path with `200 OK` and an HTML error page
+ * makes "the body came back" useless as a presence test: the body says
+ * `<html>404</html>`, not a robots file. So the body has to look like one —
+ * it must not be an HTML document.
+ *
+ * The Rust engine applies the same test (`site::looks_like_html`), so the
+ * two sides agree on what "present" means.
+ */
+export function looksLikeHtml(body: string): boolean {
+  const head = body.replace(LEADING_WHITESPACE, '').toLowerCase();
+  return (
+    head.startsWith('<!doctype html') ||
+    head.startsWith('<html') ||
+    head.startsWith('<head') ||
+    head.startsWith('<body')
+  );
+}
+
+/**
+ * The characters JavaScript's `\s` matches.
+ *
+ * Spelled out with explicit escapes rather than using `/\s/` so that the
+ * Rust engine — whose `char::is_whitespace()` differs from JavaScript's
+ * `\s` by one code point — can list the same set. The two engines must
+ * agree on what "leading whitespace" means, or they would disagree on
+ * whether a body is HTML.
+ */
+const LEADING_WHITESPACE = new RegExp(
+  '^[\\t\\n\\v\\f\\r\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]+',
+);
+
+/**
  * Audit a site. Pure function: same input, same output; no network, no clock.
  *
  * @param site the page and site-level resources to audit
@@ -158,7 +195,14 @@ export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
 
   if (presetIncludesFamily(preset, 'seo')) {
     findings.push(
-      ...seo.run(doc, isPresent(robots), isPresent(sitemap)),
+      ...seo.run(
+        doc,
+        { status: site.page.status, headers: site.page.headers },
+        // "Present" means the body came back **and** it is not an HTML
+        // error page wearing a 200 status code.
+        isPresent(robots) && !looksLikeHtml(robots.body),
+        isPresent(sitemap) && !looksLikeHtml(sitemap.body),
+      ),
     );
   }
 

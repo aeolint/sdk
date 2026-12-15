@@ -6,7 +6,7 @@
  * whole budget.
  */
 
-import type { Finding, Severity } from 'aeolint-contract';
+import type { Finding, Severity } from './types.js';
 
 /** The result of scoring one audit. */
 export interface Score {

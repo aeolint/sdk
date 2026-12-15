@@ -5,6 +5,10 @@
  * reconciliation test reads — and asserts that the rule ids the engine
  * fires are exactly the ones the case expects.
  *
+ * A case may also carry a `severities` map. When it does, the severity the
+ * engine reports for that rule is compared too — so a rule that changes
+ * level on one side only cannot slip through.
+ *
  * If this test and the Rust one disagree, the two SDKs have drifted.
  */
 
@@ -14,7 +18,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { audit, RULE_IDS } from '../src/index.js';
-import { expectedIds, firedIds, siteFromCase, type Corpus } from './helpers.js';
+import {
+  expectedIds,
+  firedIds,
+  firedSeverities,
+  siteFromCase,
+  type Corpus,
+} from './helpers.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const corpusPath = join(here, '..', 'fixtures', 'corpus.json');
@@ -39,6 +49,12 @@ describe('fixtures/corpus.json', () => {
       for (const id of c.expect) {
         expect(RULE_IDS).toContain(id);
       }
+      if (c.severities !== undefined) {
+        for (const [id, severity] of Object.entries(c.severities)) {
+          expect(RULE_IDS).toContain(id);
+          expect(['error', 'warning', 'info']).toContain(severity);
+        }
+      }
     }
   });
 
@@ -54,6 +70,19 @@ describe('the engine agrees with the corpus', () => {
     it(c.id, () => {
       const report = audit(siteFromCase(c));
       expect(firedIds(report.findings)).toEqual(expectedIds(c.expect));
+    });
+  }
+});
+
+describe('the engine agrees with the corpus on severities', () => {
+  for (const c of corpus.cases) {
+    if (c.severities === undefined) continue;
+    it(c.id, () => {
+      const report = audit(siteFromCase(c));
+      const got = firedSeverities(report.findings);
+      for (const [id, severity] of Object.entries(c.severities!)) {
+        expect(got[id]).toBe(severity);
+      }
     });
   }
 });
