@@ -36,9 +36,9 @@ function cleanSite() {
 // ---------------------------------------------------------------------------
 
 describe('the rule registry', () => {
-  it('implements exactly 31 rules', () => {
-    expect(RULE_COUNT).toBe(31);
-    expect(RULE_IDS.length).toBe(31);
+  it('implements exactly 34 rules', () => {
+    expect(RULE_COUNT).toBe(34);
+    expect(RULE_IDS.length).toBe(34);
   });
 
   it('has no duplicate rule ids', () => {
@@ -51,8 +51,8 @@ describe('the rule registry', () => {
     }
   });
 
-  it('splits 16 SEO rules and 15 AEO rules', () => {
-    expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(16);
+  it('splits 19 SEO rules and 15 AEO rules', () => {
+    expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(19);
     expect(RULES.filter((r) => r.family === 'aeo')).toHaveLength(15);
   });
 
@@ -76,6 +76,9 @@ describe('the rule registry', () => {
       'seo/sitemap-missing': ['warning'],
       'seo/img-alt-missing': ['error'],
       'seo/opengraph-missing': ['warning'],
+      'seo/opengraph-image-svg': ['warning'],
+      'seo/opengraph-url-mismatch': ['warning'],
+      'seo/twitter-card-missing': ['warning'],
       'seo/http-status': ['error'],
       'seo/x-robots-tag': ['info'],
       'seo/link-canonical-conflict': ['error'],
@@ -112,13 +115,13 @@ describe('presets', () => {
   it('recommended runs both families', () => {
     expect(presetIncludesFamily('recommended', 'seo')).toBe(true);
     expect(presetIncludesFamily('recommended', 'aeo')).toBe(true);
-    expect(rulesForPreset('recommended')).toBe(31);
+    expect(rulesForPreset('recommended')).toBe(34);
   });
 
   it('seo runs only the SEO family', () => {
     expect(presetIncludesFamily('seo', 'seo')).toBe(true);
     expect(presetIncludesFamily('seo', 'aeo')).toBe(false);
-    expect(rulesForPreset('seo')).toBe(16);
+    expect(rulesForPreset('seo')).toBe(19);
   });
 
   it('aeo runs only the AEO family', () => {
@@ -138,10 +141,10 @@ describe('presets', () => {
   });
 
   it('reports the number of rules it ran', () => {
-    expect(audit(cleanSite(), { preset: 'seo' }).rulesChecked).toBe(16);
+    expect(audit(cleanSite(), { preset: 'seo' }).rulesChecked).toBe(19);
     expect(audit(cleanSite(), { preset: 'aeo' }).rulesChecked).toBe(15);
-    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(31);
-    expect(audit(cleanSite()).rulesTotal).toBe(31);
+    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(34);
+    expect(audit(cleanSite()).rulesTotal).toBe(34);
   });
 });
 

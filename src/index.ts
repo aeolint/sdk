@@ -73,6 +73,9 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'seo/http-status', family: 'seo', severity: 'error', checks: 'The final response status is 2xx.' },
   { id: 'seo/x-robots-tag', family: 'seo', severity: 'info', checks: 'The X-Robots-Tag response header does not say noindex / nofollow.' },
   { id: 'seo/link-canonical-conflict', family: 'seo', severity: 'error', checks: 'The Link: rel=canonical header agrees with the page canonical.' },
+  { id: 'seo/opengraph-image-svg', family: 'seo', severity: 'warning', checks: 'The og:image is a raster image (sharing platforms do not render SVG).' },
+  { id: 'seo/opengraph-url-mismatch', family: 'seo', severity: 'warning', checks: 'og:url and the canonical link point at the same URL.' },
+  { id: 'seo/twitter-card-missing', family: 'seo', severity: 'warning', checks: 'The page has a twitter:card.' },
 
   // ---- AEO / GEO family: the increment for the AI era ----
   { id: 'aeo/ai-crawler-blocked', family: 'aeo', severity: 'error', alsoSeverity: 'warning', checks: 'robots.txt does not block the AI crawlers (search-citation -> Error, training -> Warning).' },

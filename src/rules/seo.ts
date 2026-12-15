@@ -48,7 +48,97 @@ export function run(
   findings.push(...httpStatusRule(page));
   findings.push(...xRobotsTagRule(doc, page));
   findings.push(...linkCanonicalConflictRule(doc, page));
+  findings.push(...opengraphImageSvgRule(doc));
+  findings.push(...opengraphUrlMismatchRule(doc));
+  findings.push(...twitterCardRule(doc));
   return findings;
+}
+
+/**
+ * SEO-16 — an `og:image` that is an SVG renders as nothing.
+ *
+ * Facebook, X and Slack do not render SVG images: the card comes out with
+ * a title and no picture. The image has to be a raster one (PNG/JPEG/GIF/WebP).
+ *
+ * (Found on x-cmd.com/iconbase, whose icon pages point og:image at the icon
+ * itself — an SVG.)
+ */
+export function opengraphImageSvgRule(doc: Doc): Finding[] {
+  const out: Finding[] = [];
+  const image = doc.metaFirst('og:image');
+  if (image === undefined || image.trim() === '') return out;
+  if (!/\.svg(\?|#|$)/i.test(image.trim())) return out;
+  out.push(
+    withLocation(
+      withExample(
+        finding(
+          'seo/opengraph-image-svg',
+          FAMILY,
+          'warning',
+          'The og:image is an SVG — sharing platforms do not render SVG, so the card has no picture.',
+          'Point og:image at a raster image (PNG/JPEG/GIF/WebP).',
+        ),
+        '<meta property="og:image" content="https://example.com/og.png">',
+      ),
+      'head > meta[property="og:image"]',
+    ),
+  );
+  return out;
+}
+
+/**
+ * SEO-17 — `og:url` and the canonical link must be the same page.
+ *
+ * They are read by different consumers (the canonical by search engines, the
+ * og:url by chat apps). When they disagree, the two disagree about which URL
+ * is the page.
+ */
+export function opengraphUrlMismatchRule(doc: Doc): Finding[] {
+  const out: Finding[] = [];
+  const ogUrl = doc.metaFirst('og:url');
+  const canonical = doc.canonical();
+  if (ogUrl === undefined || canonical === undefined) return out;
+  const a = ogUrl.trim().replace(/\/$/, '');
+  const b = canonical.trim().replace(/\/$/, '');
+  if (a === '' || b === '' || a === b) return out;
+  out.push(
+    withLocation(
+      finding(
+        'seo/opengraph-url-mismatch',
+        FAMILY,
+        'warning',
+        `og:url and the canonical link point at different URLs (${a} vs ${b}).`,
+        'Make them the same URL.',
+      ),
+      'head > meta[property="og:url"]',
+    ),
+  );
+  return out;
+}
+
+/**
+ * SEO-18 — `twitter:card` decides whether X/Twitter shows a card at all.
+ *
+ * Without it the link is rendered as a bare URL.
+ */
+export function twitterCardRule(doc: Doc): Finding[] {
+  const card = doc.metaFirst('twitter:card');
+  if (card !== undefined && card.trim() !== '') return [];
+  return [
+    withLocation(
+      withExample(
+        finding(
+          'seo/twitter-card-missing',
+          FAMILY,
+          'warning',
+          'The page has no twitter:card — sharing to X/Twitter renders a bare link.',
+          'Add <meta name="twitter:card" content="summary_large_image">.',
+        ),
+        '<meta name="twitter:card" content="summary_large_image">',
+      ),
+      'head > meta[name="twitter:card"]',
+    ),
+  ];
 }
 
 /** SEO-01 — the page needs a `<title>`, and it should be 10-60 characters. */
