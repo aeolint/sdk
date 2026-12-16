@@ -86,6 +86,40 @@ export class Doc {
   }
 
   /**
+   * The `<html lang>` attribute, if any.
+   *
+   * The language of the page — which decides the locale a search engine
+   * serves it in and which the accessibility tools read it from.
+   */
+  htmlLang(): string | undefined {
+    const el = this.selectElements('html')[0];
+    if (el === undefined) return undefined;
+    return el.attrs.get('lang');
+  }
+
+  /**
+   * The `hreflang` values of `<link rel="alternate">`, in document order.
+   *
+   * Only the `alternate` relation counts: `rel="canonical"` and
+   * `rel="preload"` links carry no language, and a `hreflang` on them
+   * would be a mistake the reader should not have to unpick.
+   */
+  hreflangs(): string[] {
+    const out: string[] = [];
+    for (const el of this.selectElements('link')) {
+      const rel = el.attrs.get('rel');
+      if (rel === undefined) continue;
+      if (rel.toLowerCase().trim() !== 'alternate') continue;
+      const hreflang = el.attrs.get('hreflang');
+      if (hreflang === undefined) continue;
+      const trimmed = hreflang.trim();
+      if (trimmed === '') continue;
+      out.push(trimmed);
+    }
+    return out;
+  }
+
+  /**
    * The visible text of the body.
    *
    * Scripts and styles are **not** stripped. The Rust engine walks every

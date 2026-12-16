@@ -120,7 +120,7 @@ export interface Element {
   /** Concatenated text of this element and all its descendants. */
   text: string;
   /** The element's own opening tag, with attributes — mirrors Rust's `outer_html`. */
-  readonly openTag: string;
+  openTag: string;
 }
 
 /** A lightweight parsed document. */
@@ -199,12 +199,17 @@ function escapeAttrValue(value: string): string {
 
 /** Create an element with the given tag name and attributes. */
 function makeElement(tag: string, attrs: Map<string, string>): Element {
+  return { tag, attrs, children: [], text: '', openTag: buildOpenTag(tag, attrs) };
+}
+
+/** Build the opening tag of an element from its name and attributes. */
+function buildOpenTag(tag: string, attrs: Map<string, string>): string {
   let openTag = `<${tag}`;
   for (const [name, value] of attrs) {
     openTag += ` ${name}="${escapeAttrValue(value)}"`;
   }
   openTag += '>';
-  return { tag, attrs, children: [], text: '', openTag };
+  return openTag;
 }
 
 /**
@@ -321,6 +326,17 @@ export function parseHtml(source: string): ParsedDocument {
     // The structural elements are handled separately: the source may declare
     // them, and their content still has to land in the right place.
     if (tag === 'html') {
+      // The source's `<html>` attributes belong to the implied element —
+      // html5ever merges them in, and `<html lang="en">` is the only place
+      // a document states its language.
+      //
+      // The opening tag is rebuilt too: it mirrors the Rust engine's
+      // `outer_html`, which reconstructs the tag from the attributes the
+      // element actually carries.
+      for (const [name, value] of attrs) {
+        if (!html.attrs.has(name)) html.attrs.set(name, value);
+      }
+      html.openTag = buildOpenTag('html', html.attrs);
       continue;
     }
     if (tag === 'head') {

@@ -11,15 +11,17 @@
 
 import { countBySeverity, score } from './score.js';
 import { sortBySeverity, type Finding } from './finding.js';
+import { pageInfo } from './page.js';
 import { Doc } from './rules/common.js';
 import * as seo from './rules/seo.js';
 import * as aeo from './rules/aeo.js';
-import type { Family, Fetched, Preset, Report, SiteInput } from './types.js';
+import type { Family, Fetched, PageInfo, Preset, Report, SiteInput } from './types.js';
 
 export type {
   Family,
   Fetched,
   Finding,
+  PageInfo,
   Preset,
   Report,
   Severity,
@@ -27,6 +29,7 @@ export type {
 } from './types.js';
 export { score, countBySeverity, type Score } from './score.js';
 export { sortBySeverity } from './finding.js';
+export { pageInfo } from './page.js';
 export { Doc } from './rules/common.js';
 export { parseHtml, type ParsedDocument, type Element } from './html.js';
 
@@ -237,6 +240,13 @@ export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
     findings: sortBySeverity(findings),
     rulesTotal: rulesForPreset(preset),
     rulesChecked: rulesForPreset(preset),
+    // What page did we just audit? Without this the report says only what
+    // is wrong with it, and the reader cannot tell which page that is.
+    page: pageInfo(doc, {
+      url: site.page.url,
+      status: site.page.status,
+      headers: site.page.headers,
+    }),
   };
 }
 

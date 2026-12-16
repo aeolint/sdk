@@ -85,6 +85,54 @@ export interface Report {
   rulesTotal: number;
   /** 实际跑了的规则数 */
   rulesChecked: number;
+  /** 被扫的页面本身的基本信息 */
+  page: PageInfo;
+}
+
+/**
+ * 被扫页面的基本信息。
+ *
+ * 报告只有分数和命中清单时，读者看不出"这扫的是个什么页面" —— 命中清单
+ * 的形状跟页面是落地页、产品页还是 404 都一样。所以报告里带上这一块。
+ *
+ * 与 Rust 版（`crates/aeolint/src/page.rs`）逐字一致：同一个输入，两边给
+ * 同样的字段、同样的值。没有的字段**不出现**，不是空串。
+ */
+export interface PageInfo {
+  /** 最终 URL（跟完重定向之后的） */
+  url: string;
+  /** HTTP 状态码；未知时 0 */
+  status: number;
+  /** `<title>` 的文本 */
+  title?: string;
+  /** `<meta name="description">` */
+  description?: string;
+  /** `<link rel="canonical">` 的 href */
+  canonical?: string;
+  /** 所有 `<h1>` 的文本（按出现顺序） */
+  h1: string[];
+  /** `<html lang>` */
+  lang?: string;
+  /** 站名：og:site_name → application-name → 主机名去掉 www. */
+  siteName?: string;
+  /** `<meta name="robots">` 的 content */
+  robotsMeta?: string;
+  /** robots meta 与响应头 X-Robots-Tag 都没说 noindex 才算 true */
+  indexable: boolean;
+  /** 响应头 content-type */
+  contentType?: string;
+  /** og:title */
+  ogTitle?: string;
+  /** og:description */
+  ogDescription?: string;
+  /** og:image */
+  ogImage?: string;
+  /** `<meta name="twitter:card">` */
+  twitterCard?: string;
+  /** `<link rel="alternate" hreflang="...">` 的 hreflang 值 */
+  hreflang: string[];
+  /** 可见文本的词数（按空白切） */
+  words: number;
 }
 
 /** 审计一个站点。纯函数：同样的输入给同样的输出，不碰网络、不读时钟。 */
