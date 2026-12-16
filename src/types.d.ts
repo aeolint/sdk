@@ -136,4 +136,7 @@ export interface PageInfo {
 }
 
 /** 审计一个站点。纯函数：同样的输入给同样的输出，不碰网络、不读时钟。 */
-export declare function audit(site: SiteInput, opts?: { preset?: Preset }): Report;
+export declare function audit(
+  site: SiteInput,
+  opts?: { preset?: Preset; query?: string; linkStatus?: Record<string, number> },
+): Report;

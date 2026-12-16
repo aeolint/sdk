@@ -27,6 +27,9 @@ function cleanSite() {
       robots: fetched(CLEAN_CASE.robots),
       sitemap: fetched(CLEAN_CASE.sitemap),
       llms: fetched(CLEAN_CASE.llms),
+      // The clean page has an llms.txt, so it has an llms-full.txt too —
+      // otherwise the llms-full rule fires and the page is not clean.
+      llmsFull: fetched(CLEAN_CASE.llmsFull ?? null),
     },
   };
 }
@@ -36,9 +39,9 @@ function cleanSite() {
 // ---------------------------------------------------------------------------
 
 describe('the rule registry', () => {
-  it('implements exactly 34 rules', () => {
-    expect(RULE_COUNT).toBe(34);
-    expect(RULE_IDS.length).toBe(34);
+  it('implements exactly 39 rules', () => {
+    expect(RULE_COUNT).toBe(39);
+    expect(RULE_IDS.length).toBe(39);
   });
 
   it('has no duplicate rule ids', () => {
@@ -51,9 +54,9 @@ describe('the rule registry', () => {
     }
   });
 
-  it('splits 19 SEO rules and 15 AEO rules', () => {
+  it('splits 19 SEO rules and 20 AEO rules', () => {
     expect(RULES.filter((r) => r.family === 'seo')).toHaveLength(19);
-    expect(RULES.filter((r) => r.family === 'aeo')).toHaveLength(15);
+    expect(RULES.filter((r) => r.family === 'aeo')).toHaveLength(20);
   });
 
   it('reports the severities the Rust source declares', () => {
@@ -99,6 +102,11 @@ describe('the rule registry', () => {
       'aeo/content-thin': ['warning'],
       'aeo/question-headings-missing': ['info'],
       'aeo/tldr-missing': ['info'],
+      'aeo/answer-first-missing': ['info'],
+      'aeo/llms-txt-link-unreachable': ['warning'],
+      'aeo/llms-full-txt-missing': ['info'],
+      'aeo/llms-full-txt-empty': ['warning'],
+      'aeo/query-coverage-missing': ['warning'],
     };
     for (const rule of RULES) {
       const sevs = [rule.severity, ...(rule.alsoSeverity ? [rule.alsoSeverity] : [])].sort();
@@ -115,7 +123,7 @@ describe('presets', () => {
   it('recommended runs both families', () => {
     expect(presetIncludesFamily('recommended', 'seo')).toBe(true);
     expect(presetIncludesFamily('recommended', 'aeo')).toBe(true);
-    expect(rulesForPreset('recommended')).toBe(34);
+    expect(rulesForPreset('recommended')).toBe(39);
   });
 
   it('seo runs only the SEO family', () => {
@@ -127,7 +135,7 @@ describe('presets', () => {
   it('aeo runs only the AEO family', () => {
     expect(presetIncludesFamily('aeo', 'seo')).toBe(false);
     expect(presetIncludesFamily('aeo', 'aeo')).toBe(true);
-    expect(rulesForPreset('aeo')).toBe(15);
+    expect(rulesForPreset('aeo')).toBe(20);
   });
 
   it('the seo preset never reports an aeo rule', () => {
@@ -142,9 +150,9 @@ describe('presets', () => {
 
   it('reports the number of rules it ran', () => {
     expect(audit(cleanSite(), { preset: 'seo' }).rulesChecked).toBe(19);
-    expect(audit(cleanSite(), { preset: 'aeo' }).rulesChecked).toBe(15);
-    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(34);
-    expect(audit(cleanSite()).rulesTotal).toBe(34);
+    expect(audit(cleanSite(), { preset: 'aeo' }).rulesChecked).toBe(20);
+    expect(audit(cleanSite(), { preset: 'recommended' }).rulesChecked).toBe(39);
+    expect(audit(cleanSite()).rulesTotal).toBe(39);
   });
 });
 

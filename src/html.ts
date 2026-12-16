@@ -121,6 +121,47 @@ export interface Element {
   text: string;
   /** The element's own opening tag, with attributes — mirrors Rust's `outer_html`. */
   openTag: string;
+  /**
+   * The element's parent, or `null` for the root.
+   *
+   * The pointer is what makes `siblings` answerable: "the nodes that share
+   * my parent" is not something you can derive from a child list alone,
+   * because a child list does not say who *else* is in the same list.
+   */
+  readonly parent: Element | null;
+  /**
+   * The element's siblings — the nodes that share its parent.
+   *
+   * The list **includes** the element itself. That is what a reader of the
+   * name expects: "my siblings" is the set of nodes in my parent's child
+   * list, and I am in it. The walk that looks for the paragraph after a
+   * heading skips the heading by position, not by identity.
+   *
+   * The root has no parent and therefore no siblings — the list is empty.
+   */
+  readonly siblings: readonly Element[];
+}
+
+/**
+ * Refresh the sibling list of every element in the tree.
+ *
+ * The sibling list is **not** a snapshot taken at parse time: a parent's
+ * `children` array grows as the parser walks the document, so the sibling
+ * list has to be recomputed whenever the child list changes. Rather than
+ * patch every push site, the sibling list is rebuilt for the whole tree
+ * once the tree is complete.
+ *
+ * The walk goes through `children` rather than the flat element list,
+ * because a parent's child list also holds the **text nodes** between its
+ * elements — and the answer-first walk has to see those to know it is
+ * stepping over whitespace rather than over content.
+ */
+function linkSiblings(el: Element): void {
+  const children = el.children;
+  for (const child of children) {
+    (child as { siblings: readonly Element[] }).siblings = children;
+    linkSiblings(child);
+  }
 }
 
 /** A lightweight parsed document. */
@@ -198,8 +239,21 @@ function escapeAttrValue(value: string): string {
 }
 
 /** Create an element with the given tag name and attributes. */
-function makeElement(tag: string, attrs: Map<string, string>): Element {
-  return { tag, attrs, children: [], text: '', openTag: buildOpenTag(tag, attrs) };
+function makeElement(
+  tag: string,
+  attrs: Map<string, string>,
+  parent: Element | null = null,
+): Element {
+  const el: Element = {
+    tag,
+    attrs,
+    children: [],
+    text: '',
+    openTag: buildOpenTag(tag, attrs),
+    parent,
+    siblings: [],
+  };
+  return el;
 }
 
 /** Build the opening tag of an element from its name and attributes. */
@@ -362,12 +416,12 @@ export function parseHtml(source: string): ParsedDocument {
     }
 
     autoClose(stack, tag);
-    const el = makeElement(tag, attrs);
     // A top-level element goes into the head or the body, depending on
     // where we are in the document; a nested one goes into its parent.
     const stackTop = stack[stack.length - 1]!;
     const parent: OpenElement =
       stackTop.el === html ? { el: contentTarget(), parent: null } : stackTop;
+    const el = makeElement(tag, attrs, parent.el);
     parent.el.children.push(el);
     elements.push(el);
 
@@ -381,6 +435,7 @@ export function parseHtml(source: string): ParsedDocument {
           el.children.push(
             textNode(
               RAW_TEXT_NO_ENTITIES.has(tag) ? rawText : decodeEntities(rawText),
+              el,
             ),
           );
         }
@@ -397,24 +452,30 @@ export function parseHtml(source: string): ParsedDocument {
     if (el !== root) assignText(el);
   }
 
+  // Link the sibling lists. The tree is complete by now, so a parent's
+  // child list is final when its children are visited.
+  linkSiblings(root);
+
   return { root, elements };
 }
 
 /** A pseudo-element that only carries text. */
-function textNode(text: string): Element {
+function textNode(text: string, parent: Element | null = null): Element {
   return {
     tag: '#text',
     attrs: new Map(),
     children: [],
     text,
     openTag: '',
+    parent,
+    siblings: [],
   };
 }
 
 /** Append a decoded text run to the current element. */
 function appendText(el: Element, raw: string): void {
   if (!raw) return;
-  el.children.push(textNode(decodeEntities(raw)));
+  el.children.push(textNode(decodeEntities(raw), el));
 }
 
 /**

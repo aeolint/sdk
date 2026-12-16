@@ -11,6 +11,7 @@
  */
 
 import { finding, withExample, withLocation, type Finding, type Severity } from '../finding.js';
+import { extractLlmsLinks } from '../page.js';
 import { displayLen, looksLikeQuestion, normalizeWs, questionWord, Doc } from './common.js';
 
 /** Rule id prefix for this family. */
@@ -107,13 +108,72 @@ export interface Resources {
   llmsFullTxt?: string;
 }
 
-/** Run every AEO/GEO rule. */
-export function run(doc: Doc, resources: Resources): Finding[] {
+/**
+ * The extra inputs a caller may hand to the engine.
+ *
+ * Both are optional and both are **absent in the common case** — the rules
+ * that read them stay quiet when their input is missing. That is what makes
+ * the rules safe to ship: a plain `aeolint check` never asks the network a
+ * question and never judges a page against a question nobody asked.
+ */
+export interface AuditOptions {
+  /**
+   * The question the user wants the page to cover.
+   *
+   * `undefined` means "no question was asked" — the coverage rule stays
+   * quiet.
+   */
+  query?: string;
+  /**
+   * The outcome of a link check, keyed by URL.
+   *
+   * The value is the HTTP status the URL answered with; `0` means the link
+   * could not be reached at all. `undefined` means no link check was run —
+   * the link rule stays quiet. A URL that is absent from the map was **not
+   * checked**, and is not reported either: reporting an unchecked link as
+   * broken would be a lie about a fact the engine does not have.
+   */
+  linkStatus?: Record<string, number>;
+}
+
+/**
+ * How many siblings after a heading we are willing to walk.
+ *
+ * The paragraph that answers a heading is normally the very next element.
+ * The budget exists for the pathological case — a heading followed by a
+ * hundred `<div>`s — so that the rule costs a bounded amount of work. It is
+ * deliberately generous: eight steps covers a heading, a spacer, a wrapper
+ * and a paragraph without letting the walk run away.
+ */
+export const ANSWER_FIRST_MAX_STEPS = 8;
+
+/**
+ * How many words an answer paragraph may have and still count as a
+ * one-sentence answer.
+ *
+ * Sixty words is roughly two sentences of English. An answer paragraph
+ * longer than that is a section, not an answer — the reader (or the answer
+ * engine) has to do the work of finding the point inside it.
+ */
+export const ANSWER_FIRST_MAX_WORDS = 60;
+
+/**
+ * Run every AEO/GEO rule.
+ *
+ * @param doc the parsed page
+ * @param resources the site-level resources
+ * @param opts the question the user asked and the outcome of the link check
+ */
+export function run(doc: Doc, resources: Resources, opts?: AuditOptions): Finding[] {
   const findings: Finding[] = [];
   findings.push(...aiCrawlerRule(resources));
   findings.push(...llmsTxtRule(resources));
+  findings.push(...llmsFullTxtRule(resources));
   findings.push(...jsonLdRule(doc));
   findings.push(...aiFriendlyRule(doc));
+  findings.push(...answerFirstRule(doc));
+  findings.push(...llmsTxtLinkRule(resources, opts));
+  findings.push(...queryCoverageRule(doc, opts));
   return findings;
 }
 
@@ -713,4 +773,317 @@ export function aiFriendlyRule(doc: Doc): Finding[] {
   }
 
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// AEO-05: answer-first — every section leads with its answer
+// ---------------------------------------------------------------------------
+
+/**
+ * AEO-05 — every `<h2>` / `<h3>` must be followed by a direct answer.
+ *
+ * The check is purely structural: the heading must be followed by a
+ * paragraph, and that paragraph must be short enough to be a direct answer.
+ * This is the per-section version of `aeo/tldr-missing` — that rule looks
+ * at the page's opening, this one looks at every section.
+ *
+ * It is **info**, not warning: a section that buries its answer is a
+ * style problem, not a technical fault. The page still ranks and still
+ * gets quoted — just less often.
+ */
+export function answerFirstRule(doc: Doc): Finding[] {
+  const out: Finding[] = [];
+  for (const [heading, paragraph] of doc.answerFirstPairs(ANSWER_FIRST_MAX_STEPS)) {
+    if (paragraph === undefined) {
+      out.push(
+        withLocation(
+          withExample(
+            finding(
+              'aeo/answer-first-missing',
+              FAMILY,
+              'info',
+              `The section \`${heading}\` has no answer paragraph after it.`,
+              'Give this section a one-sentence answer right under the heading, then expand on it.',
+            ),
+            `<h2>${heading}</h2>\n<p>One sentence that answers the heading, in 60 words or fewer.</p>`,
+          ),
+          `h2, h3: ${heading}`,
+        ),
+      );
+      continue;
+    }
+    const words = paragraph.split(/\s+/).filter((w) => w !== '').length;
+    if (words > ANSWER_FIRST_MAX_WORDS) {
+      out.push(
+        withLocation(
+          withExample(
+            finding(
+              'aeo/answer-first-missing',
+              FAMILY,
+              'info',
+              `The paragraph after \`${heading}\` is ${words} words long, so it is a section rather than a direct answer.`,
+              'Lead this section with an answer of 60 words or fewer, then keep the detail below it.',
+            ),
+            `<h2>${heading}</h2>\n<p>The direct answer, in 60 words or fewer.</p>\n<p>The detail, below.</p>`,
+          ),
+          `h2, h3: ${heading}`,
+        ),
+      );
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// AEO-06: the links in llms.txt must open
+// ---------------------------------------------------------------------------
+
+/**
+ * AEO-06 — the links in llms.txt must actually open.
+ *
+ * The engine does **not** fetch anything: whether a link works is a fact
+ * about the network, and the engine is not allowed to go and look. The
+ * caller fetches and passes the outcome in as `opts.linkStatus`.
+ *
+ * The absence of an entry means **"not checked"**, not "unreachable". Only
+ * a link the caller actually looked up and found broken is reported —
+ * reporting an unchecked link as broken would be a lie about a fact the
+ * engine does not have.
+ */
+export function llmsTxtLinkRule(
+  resources: Resources,
+  opts?: AuditOptions,
+): Finding[] {
+  const out: Finding[] = [];
+  // No status map at all: nothing was checked, so there is nothing to say.
+  const statuses = opts?.linkStatus;
+  if (statuses === undefined) return out;
+  // Without an llms.txt there are no links to check.
+  if (resources.llmsTxt === undefined) return out;
+
+  for (const url of extractLlmsLinks(resources.llmsTxt)) {
+    // Not in the map: the caller did not check this one.
+    const status = statuses[url];
+    if (status === undefined) continue;
+    if (status >= 200 && status < 300) continue;
+    out.push(
+      withLocation(
+        finding(
+          'aeo/llms-txt-link-unreachable',
+          FAMILY,
+          'warning',
+          `The link ${url} in /llms.txt did not open (HTTP ${status}).`,
+          'Fix or remove the link — an llms.txt that points at a dead page promises the reader something the site cannot deliver.',
+        ),
+        `/llms.txt (${url})`,
+      ),
+    );
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// AEO-07: llms-full.txt
+// ---------------------------------------------------------------------------
+
+/**
+ * AEO-07 — llms-full.txt is the full version of llms.txt.
+ *
+ * Two rules, and they are deliberately different in severity:
+ *
+ * - **missing** is **info**: llms-full.txt is an optional file, and the
+ *   29-site audit found no correlation between having any llms.txt and
+ *   being cited by AI. Its absence is a fact about the site, not a defect.
+ * - **empty** is a **warning**: the file is there, so the site has decided
+ *   to offer it, and it delivers nothing.
+ *
+ * The rules for llms-full.txt are **subordinate** to llms.txt: llms-full.txt
+ * is the complete version of llms.txt, so a site with no llms.txt has no
+ * llms-full.txt to complain about. In that case only the llms.txt rule
+ * fires — reporting "llms-full.txt is missing" on top of "llms.txt is
+ * missing" would be the same fact said twice.
+ */
+export function llmsFullTxtRule(resources: Resources): Finding[] {
+  const out: Finding[] = [];
+  // llms.txt is the parent: without it, llms-full.txt has nothing to be
+  // the full version of.
+  if (resources.llmsTxt === undefined) return out;
+
+  const full = resources.llmsFullTxt;
+  if (full === undefined) {
+    out.push(
+      withLocation(
+        finding(
+          'aeo/llms-full-txt-missing',
+          FAMILY,
+          'info',
+          '/llms-full.txt is missing.',
+          'Optional: publish an /llms-full.txt with the whole site as plain text, for agents that want everything rather than a map.',
+        ),
+        '/llms-full.txt',
+      ),
+    );
+    return out;
+  }
+
+  if (full.trim() === '') {
+    out.push(
+      withLocation(
+        finding(
+          'aeo/llms-full-txt-empty',
+          FAMILY,
+          'warning',
+          '/llms-full.txt is empty.',
+          'Fill /llms-full.txt with the full text of the site, or remove it — an empty file is worse than no file.',
+        ),
+        '/llms-full.txt',
+      ),
+    );
+  }
+
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// AEO-08: does the page cover the question?
+// ---------------------------------------------------------------------------
+
+/**
+ * The words that carry no meaning in a question.
+ *
+ * A question is mostly function words: "what", "is", "the", "how". They
+ * are dropped because a page that never says "the" has not failed to
+ * cover a question.
+ */
+export const QUERY_STOP_WORDS: readonly string[] = [
+  // English
+  'the', 'a', 'an', 'of', 'to', 'for', 'is', 'are', 'was', 'were', 'be', 'been', 'in', 'on',
+  'at', 'by', 'with', 'and', 'or', 'but', 'if', 'then', 'than', 'that', 'this', 'these',
+  'those', 'it', 'its', 'as', 'from', 'about', 'into', 'over', 'after', 'before', 'between',
+  'do', 'does', 'did', 'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might',
+  'must', 'have', 'has', 'had', 'what', 'which', 'who', 'whom', 'whose', 'when', 'where',
+  'why', 'how', 'there', 'here', 'i', 'you', 'we', 'they', 'he', 'she', 'me', 'him', 'her',
+  'us', 'them', 'my', 'your', 'our', 'their', 'so', 'not', 'no', 'yes', 'any', 'some',
+  'each', 'more', 'most', 'other', 'such', 'only', 'own', 'same', 'too', 'very', 'just',
+  // Chinese — the question particles and the pronouns.
+  '的', '了', '吗', '呢', '吧', '啊', '呀', '哦', '嘛', '和', '与', '或', '在', '是', '有',
+  '我', '你', '他', '她', '它', '们', '这', '那', '哪', '什么', '怎', '么', '为',
+  '什', '样', '如', '何', '里', '多', '少', '个', '上', '下', '中',
+];
+
+/**
+ * AEO-08 — the page must cover the question the user asked.
+ *
+ * This is a **lexical** check, not a semantic one: the engine looks for the
+ * question's words in the page's title, its headings and its body text. It
+ * does not call an LLM and it does not pretend to understand the page.
+ *
+ * The severity is **warning** because the answer to "does this page cover
+ * the question" is exactly what an answer engine needs, and a page that
+ * misses the question's vocabulary is likely to miss the question.
+ *
+ * The rule stays silent when it has nothing to go on:
+ * - no `query`, so there is no question to cover;
+ * - fewer than two content words in the query — "what" or "pricing" on its
+ *   own says too little to judge coverage by.
+ */
+export function queryCoverageRule(doc: Doc, opts?: AuditOptions): Finding[] {
+  const out: Finding[] = [];
+  const query = opts?.query;
+  if (query === undefined) return out;
+
+  const terms = queryTerms(query);
+  if (terms.length < 2) {
+    // Too short to say anything about coverage.
+    return out;
+  }
+
+  // The places a term can hide. The title and the headings are listed
+  // separately from the body, because "all the terms are in the headings"
+  // is a stronger signal than "they are somewhere in the text".
+  const titleText = doc.title() ?? '';
+  const headingText = doc
+    .select('h1, h2, h3')
+    .map(([t]) => t)
+    .join(' ');
+  const bodyText = doc.visibleText();
+
+  const titleLower = titleText.toLowerCase();
+  const headingLower = headingText.toLowerCase();
+  const bodyLower = bodyText.toLowerCase();
+
+  const inTitle: string[] = [];
+  const inHeadings: string[] = [];
+  const inBody: string[] = [];
+  const missing: string[] = [];
+
+  for (const term of terms) {
+    if (titleLower.includes(term)) {
+      inTitle.push(term);
+    } else if (headingLower.includes(term)) {
+      inHeadings.push(term);
+    } else if (bodyLower.includes(term)) {
+      inBody.push(term);
+    } else {
+      missing.push(term);
+    }
+  }
+
+  if (missing.length === 0) {
+    // Every term is somewhere in the page. Nothing to report.
+    return out;
+  }
+
+  // All the terms in the title is the best possible coverage: the page
+  // says up front that it is about the question.
+  if (inTitle.length === terms.length) {
+    return out;
+  }
+
+  // Say where the terms that *are* present were found, so the reader can
+  // see how far off the page is.
+  const whereFound: string[] = [];
+  if (inTitle.length > 0) {
+    whereFound.push(`title (${inTitle.join(', ')})`);
+  }
+  if (inHeadings.length > 0) {
+    whereFound.push(`headings (${inHeadings.join(', ')})`);
+  }
+  if (inBody.length > 0) {
+    whereFound.push(`body (${inBody.join(', ')})`);
+  }
+  const found =
+    whereFound.length === 0 ? 'nowhere on the page' : whereFound.join('; ');
+
+  out.push(
+    withLocation(
+      withExample(
+        finding(
+          'aeo/query-coverage-missing',
+          FAMILY,
+          'warning',
+          `The page does not cover the question: ${missing.join(', ')} missing. The terms that are present are in ${found}.`,
+          "Put this question's keywords in the title or in one of the section headings, and answer it there.",
+        ),
+        `<h2>${titleText}</h2>\n<p>The direct answer to the question.</p>`,
+      ),
+      `query: ${query}`,
+    ),
+  );
+  return out;
+}
+
+/**
+ * The content words of a query.
+ *
+ * Split on whitespace, drop the stop words, lower-case the rest. Both
+ * engines do the same thing, so the same query produces the same terms on
+ * both sides.
+ */
+export function queryTerms(query: string): string[] {
+  return query
+    .split(/\s+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter((w) => w !== '')
+    .filter((w) => !QUERY_STOP_WORDS.includes(w));
 }

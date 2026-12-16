@@ -11,7 +11,7 @@
 
 import { countBySeverity, score } from './score.js';
 import { sortBySeverity, type Finding } from './finding.js';
-import { pageInfo } from './page.js';
+import { extractLlmsLinks, pageInfo } from './page.js';
 import { Doc } from './rules/common.js';
 import * as seo from './rules/seo.js';
 import * as aeo from './rules/aeo.js';
@@ -29,7 +29,7 @@ export type {
 } from './types.js';
 export { score, countBySeverity, type Score } from './score.js';
 export { sortBySeverity } from './finding.js';
-export { pageInfo } from './page.js';
+export { pageInfo, extractLlmsLinks } from './page.js';
 export { Doc } from './rules/common.js';
 export { parseHtml, type ParsedDocument, type Element } from './html.js';
 
@@ -96,6 +96,11 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'aeo/content-thin', family: 'aeo', severity: 'warning', checks: 'Enough text is server-rendered for a crawler to read.' },
   { id: 'aeo/question-headings-missing', family: 'aeo', severity: 'info', checks: 'Headings are phrased as What / How / Why questions.' },
   { id: 'aeo/tldr-missing', family: 'aeo', severity: 'info', checks: 'The first paragraph leads with the conclusion.' },
+  { id: 'aeo/answer-first-missing', family: 'aeo', severity: 'info', checks: 'Every h2 / h3 section opens with a paragraph that answers it.' },
+  { id: 'aeo/llms-txt-link-unreachable', family: 'aeo', severity: 'warning', checks: 'The links in llms.txt actually open.' },
+  { id: 'aeo/llms-full-txt-missing', family: 'aeo', severity: 'info', checks: 'llms-full.txt exists next to llms.txt.' },
+  { id: 'aeo/llms-full-txt-empty', family: 'aeo', severity: 'warning', checks: 'llms-full.txt is not empty.' },
+  { id: 'aeo/query-coverage-missing', family: 'aeo', severity: 'warning', checks: 'The page covers the question the caller asked.' },
 ];
 
 /** Total number of rules the engine implements. */
@@ -185,9 +190,13 @@ const LEADING_WHITESPACE = new RegExp(
  * Audit a site. Pure function: same input, same output; no network, no clock.
  *
  * @param site the page and site-level resources to audit
- * @param opts which rule set to run
+ * @param opts which rule set to run, the question to check coverage of, and
+ *             the outcome of any link check the caller performed
  */
-export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
+export function audit(
+  site: SiteInput,
+  opts?: { preset?: Preset; query?: string; linkStatus?: Record<string, number> },
+): Report {
   const preset: Preset = opts?.preset ?? 'recommended';
 
   const html = site.page.body ?? '';
@@ -214,21 +223,31 @@ export function audit(site: SiteInput, opts?: { preset?: Preset }): Report {
 
   if (presetIncludesFamily(preset, 'aeo')) {
     findings.push(
-      ...aeo.run(doc, {
-        // Same presence test as the SEO rules: the body came back **and**
-        // it is not an HTML error page wearing a 200 status code. The Rust
-        // engine applies the same test inside `ai_crawler_rule` — if the two
-        // sides judged "present" differently, they would disagree on every
-        // site whose robots.txt is a 404 page.
-        robotsTxt: isPresent(robots) && !looksLikeHtml(robots.body) ? robots.body : undefined,
-        sitemapXml: isPresent(sitemap) ? sitemap.body : undefined,
-        // Same presence test as robots and sitemap: the body came back
-        // **and** it is not an HTML error page wearing a 200 status code.
-        llmsTxt: isPresent(llms) && !looksLikeHtml(llms.body) ? llms.body : undefined,
-        llmsFullTxt: isPresent(site.resources?.llmsFull)
-          ? site.resources.llmsFull.body
-          : undefined,
-      }),
+      ...aeo.run(
+        doc,
+        {
+          // Same presence test as the SEO rules: the body came back **and**
+          // it is not an HTML error page wearing a 200 status code. The Rust
+          // engine applies the same test inside `ai_crawler_rule` — if the two
+          // sides judged "present" differently, they would disagree on every
+          // site whose robots.txt is a 404 page.
+          robotsTxt: isPresent(robots) && !looksLikeHtml(robots.body) ? robots.body : undefined,
+          sitemapXml: isPresent(sitemap) ? sitemap.body : undefined,
+          // Same presence test as robots and sitemap: the body came back
+          // **and** it is not an HTML error page wearing a 200 status code.
+          llmsTxt: isPresent(llms) && !looksLikeHtml(llms.body) ? llms.body : undefined,
+          llmsFullTxt: isPresent(site.resources?.llmsFull)
+            ? site.resources.llmsFull.body
+            : undefined,
+        },
+        // The question the user asked and the outcome of the link check.
+        // Both are absent unless the caller supplied them, and the rules
+        // that read them stay quiet in that case.
+        {
+          query: opts?.query,
+          linkStatus: opts?.linkStatus,
+        },
+      ),
     );
   }
 

@@ -120,6 +120,37 @@ export class Doc {
   }
 
   /**
+   * The answer-first pairs: every `<h2>` / `<h3>` and the paragraph that
+   * answers it.
+   *
+   * The paragraph is found by walking the heading's **siblings** — the
+   * nodes that share its parent — not by searching the whole document.
+   * That distinction matters: a page with two sections has two `<p>`
+   * elements, and only the one right after the heading belongs to it.
+   * Walking siblings is also what makes "the next heading ends the
+   * section" fall out naturally.
+   *
+   * The walk stops at the next heading (the paragraph belongs to that
+   * heading instead), at a non-empty `<p>` (that is the answer), or after
+   * `maxSteps` siblings. Empty `<p>` elements are skipped — they are
+   * spacing, not an answer.
+   */
+  answerFirstPairs(maxSteps: number): Array<[string, string | undefined]> {
+    const out: Array<[string, string | undefined]> = [];
+    for (const el of this.selectElements('h2, h3')) {
+      const title = elementText(el);
+      if (title === '') {
+        // An empty heading says nothing, so there is nothing to answer.
+        // Skipping it keeps the report free of findings about headings
+        // the reader cannot see either.
+        continue;
+      }
+      out.push([title, firstSiblingParagraph(el, maxSteps)]);
+    }
+    return out;
+  }
+
+  /**
    * The visible text of the body.
    *
    * Scripts and styles are **not** stripped. The Rust engine walks every
@@ -230,4 +261,74 @@ export function questionWord(text: string): string | undefined {
     if (lower.startsWith(`${w} `)) return w;
   }
   return undefined;
+}
+
+/**
+ * The first non-empty `<p>` among the siblings that follow an element.
+ *
+ * The walk is deliberately narrow:
+ *
+ * - **The element itself is skipped.** `siblings` includes the element, so
+ *   the walk starts after it.
+ * - **Text nodes are skipped.** The whitespace between two tags is a text
+ *   node; treating it as "the next thing" would spend the step budget
+ *   without ever finding a paragraph.
+ * - **A heading stops the walk.** The paragraph after the next heading
+ *   belongs to *that* heading, so reporting it here would double-count it.
+ * - **Only `<p>` counts.** A `<div>` or a `<ul>` is not the answer
+ *   paragraph; we keep looking past them for the `<p>` that is.
+ * - **Empty paragraphs are skipped.** They are vertical spacing, not an
+ *   answer.
+ *
+ * `maxSteps` bounds the walk so that a heading followed by a hundred
+ * `<div>`s does not cost a hundred comparisons.
+ *
+ * The Rust engine has the same function
+ * (`first_sibling_paragraph` in `crates/aeolint/src/rules/common.rs`); the
+ * two must find the same paragraph for the same page.
+ */
+function firstSiblingParagraph(el: Element, maxSteps: number): string | undefined {
+  const siblings = el.siblings;
+  // The sibling list includes the element itself; the walk starts after it.
+  // Finding the index by identity (rather than by a "have I seen it yet"
+  // flag) is what keeps the walk from starting at the beginning of the
+  // list — the nodes *before* the element belong to the previous section.
+  const start = siblings.indexOf(el);
+  if (start === -1) return undefined;
+
+  let steps = 0;
+  for (let i = start + 1; i < siblings.length; i++) {
+    const sibling = siblings[i]!;
+
+    // Text nodes carry no answer, and they are not "content" either — they
+    // are the whitespace between two tags. They must not spend the step
+    // budget, or a heading followed by a newline and a paragraph would
+    // need two of the five steps to reach its own answer.
+    if (sibling.tag === '#text') continue;
+
+    if (steps >= maxSteps) break;
+    steps += 1;
+
+    const tag = sibling.tag;
+    if (isHeadingTag(tag)) {
+      // The next section starts here; its paragraph is not ours.
+      return undefined;
+    }
+    if (tag !== 'p') continue;
+
+    // Collect the paragraph's text the same way `Doc::select` does: every
+    // descendant text node, joined with a single space.
+    const text = elementText(sibling);
+    if (text === '') {
+      // An empty paragraph is spacing, not an answer — keep looking.
+      continue;
+    }
+    return text;
+  }
+  return undefined;
+}
+
+/** Is this tag a heading? */
+function isHeadingTag(tag: string): boolean {
+  return tag === 'h1' || tag === 'h2' || tag === 'h3' || tag === 'h4' || tag === 'h5' || tag === 'h6';
 }

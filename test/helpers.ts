@@ -11,6 +11,24 @@ export interface CorpusCase {
   robots: string | null;
   sitemap: string | null;
   llms: string | null;
+  /**
+   * The body of llms-full.txt. When absent, the site has no llms-full.txt.
+   */
+  llmsFull?: string | null;
+  /**
+   * The question the user asked. When present, the coverage rule fires
+   * against the page.
+   */
+  query?: string;
+  /**
+   * The outcome of a link check, keyed by URL. When present, the link rule
+   * judges the llms.txt links against it.
+   */
+  linkStatus?: Record<string, number>;
+  /**
+   * Whether the caller asked for a missing llms-full.txt to be reported.
+   */
+  checkLlmsFull?: boolean;
   /** The HTTP status of the page response. Defaults to 200. */
   status?: number;
   /** The response headers, lowercase keys. Defaults to `{}`. */
@@ -53,7 +71,27 @@ export function siteFromCase(c: CorpusCase): SiteInput {
       robots: fetched(c.robots),
       sitemap: fetched(c.sitemap),
       llms: fetched(c.llms),
+      llmsFull: fetched(c.llmsFull ?? null),
     },
+  };
+}
+
+/**
+ * The audit options a corpus case asks for.
+ *
+ * The three optional inputs — the question, the link check outcome and the
+ * llms-full.txt opt-in — are exactly the ones the Rust parity test reads
+ * off the same file, so the two engines judge the same case the same way.
+ */
+export function optionsFromCase(c: CorpusCase): {
+  query?: string;
+  linkStatus?: Record<string, number>;
+  checkLlmsFull?: boolean;
+} {
+  return {
+    query: c.query,
+    linkStatus: c.linkStatus,
+    checkLlmsFull: c.checkLlmsFull,
   };
 }
 

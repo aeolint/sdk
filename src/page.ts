@@ -18,6 +18,75 @@ import { normalizeWs } from './rules/common.js';
 import type { PageInfo } from './types.js';
 
 /**
+ * The markdown link pattern used by `extractLlmsLinks`.
+ *
+ * The shape is `[text](url)` — the text is anything but `]` and `)`, the URL
+ * is anything but `)` and whitespace. The URL deliberately does **not** allow
+ * parentheses: markdown itself has no escaping for them, and an llms.txt
+ * that wants one writes `%28`. Keeping the pattern strict is what lets the
+ * Rust and TypeScript engines agree on the same link list.
+ */
+const MD_LINK = /\[([^\]\n]*)\]\(([^)\s]+)\)/g;
+
+/**
+ * The links an llms.txt points at.
+ *
+ * An llms.txt is a markdown file, so its links are markdown links:
+ * `- [Title](https://example.com/page): description`. This pulls the URLs
+ * out of them — that is the list a caller wants when it wants to *check*
+ * the links rather than merely judge their formatting.
+ *
+ * The rules are:
+ * - links are taken from anywhere in the body, not only from list items —
+ *   an llms.txt may mention a page in prose, and that page is still a page
+ *   the file claims exists;
+ * - a link inside a fenced code block is **not** a link — a code sample
+ *   showing the markdown syntax is not a claim about the site;
+ * - duplicates are collapsed, keeping the first occurrence: the same URL
+ *   listed twice is one page, and checking it twice would be wasted work;
+ * - the order of first appearance is preserved, so the result reads in the
+ *   same order as the file.
+ *
+ * The Rust engine has the same function
+ * (`crates/aeolint/src/llms.rs`); the two must return the same list for the
+ * same body, because a link that one engine checks and the other does not
+ * would produce two different reports for one site.
+ *
+ * @param body the llms.txt body
+ * @returns the link targets, in order of first appearance
+ */
+export function extractLlmsLinks(body: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  let inFence = false;
+
+  for (const line of body.split('\n')) {
+    // A fence opens with ``` or ~~~ and closes with the same marker. The
+    // marker itself is not tracked — any fence toggles the state, which is
+    // what a reader of the file would assume.
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+
+    MD_LINK.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = MD_LINK.exec(line)) !== null) {
+      // The second group is the URL. It cannot be undefined — the pattern
+      // requires it — but the type says otherwise, so it is checked.
+      const url = match[2] ?? '';
+      if (url === '' || seen.has(url)) continue;
+      seen.add(url);
+      out.push(url);
+    }
+  }
+
+  return out;
+}
+
+/**
  * The response metadata the page block needs.
  *
  * The same shape the Rust `Page` carries: `status` is the final HTTP status

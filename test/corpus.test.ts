@@ -22,6 +22,7 @@ import {
   expectedIds,
   firedIds,
   firedSeverities,
+  optionsFromCase,
   siteFromCase,
   type Corpus,
 } from './helpers.js';
@@ -45,6 +46,15 @@ describe('fixtures/corpus.json', () => {
       expect(c.robots === null || typeof c.robots === 'string').toBe(true);
       expect(c.sitemap === null || typeof c.sitemap === 'string').toBe(true);
       expect(c.llms === null || typeof c.llms === 'string').toBe(true);
+      expect(c.llmsFull === undefined || c.llmsFull === null || typeof c.llmsFull === 'string').toBe(true);
+      expect(c.query === undefined || typeof c.query === 'string').toBe(true);
+      expect(c.checkLlmsFull === undefined || typeof c.checkLlmsFull === 'boolean').toBe(true);
+      if (c.linkStatus !== undefined) {
+        for (const status of Object.values(c.linkStatus)) {
+          expect(typeof status).toBe('number');
+          expect(status).toBeGreaterThanOrEqual(0);
+        }
+      }
       expect(Array.isArray(c.expect)).toBe(true);
       for (const id of c.expect) {
         expect(RULE_IDS).toContain(id);
@@ -68,7 +78,7 @@ describe('fixtures/corpus.json', () => {
 describe('the engine agrees with the corpus', () => {
   for (const c of corpus.cases) {
     it(c.id, () => {
-      const report = audit(siteFromCase(c));
+      const report = audit(siteFromCase(c), optionsFromCase(c));
       expect(firedIds(report.findings)).toEqual(expectedIds(c.expect));
     });
   }
@@ -78,7 +88,7 @@ describe('the engine agrees with the corpus on severities', () => {
   for (const c of corpus.cases) {
     if (c.severities === undefined) continue;
     it(c.id, () => {
-      const report = audit(siteFromCase(c));
+      const report = audit(siteFromCase(c), optionsFromCase(c));
       const got = firedSeverities(report.findings);
       for (const [id, severity] of Object.entries(c.severities!)) {
         expect(got[id]).toBe(severity);
@@ -90,7 +100,7 @@ describe('the engine agrees with the corpus on severities', () => {
 describe('the engine agrees with the corpus (seo preset)', () => {
   for (const c of corpus.cases) {
     it(`${c.id} [seo]`, () => {
-      const report = audit(siteFromCase(c), { preset: 'seo' });
+      const report = audit(siteFromCase(c), { ...optionsFromCase(c), preset: 'seo' });
       const expected = expectedIds(c.expect).filter((id) => id.startsWith('seo/'));
       expect(firedIds(report.findings)).toEqual(expected);
     });
@@ -100,7 +110,7 @@ describe('the engine agrees with the corpus (seo preset)', () => {
 describe('the engine agrees with the corpus (aeo preset)', () => {
   for (const c of corpus.cases) {
     it(`${c.id} [aeo]`, () => {
-      const report = audit(siteFromCase(c), { preset: 'aeo' });
+      const report = audit(siteFromCase(c), { ...optionsFromCase(c), preset: 'aeo' });
       const expected = expectedIds(c.expect).filter((id) => id.startsWith('aeo/'));
       expect(firedIds(report.findings)).toEqual(expected);
     });
