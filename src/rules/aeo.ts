@@ -130,6 +130,14 @@ export function run(doc: Doc, resources: Resources): Finding[] {
  *   read robots.txt, so a rule about them would be advice you cannot act
  *   on in that file.
  */
+/**
+ * 标题里有多少个词就算"标题本身就是一句结论"。
+ *
+ * 品牌名（"AEOLint"）一个词,不算;一句话的标题算 —— 那种页面不需要再拿
+ * 首段重复一遍结论（见 skills/site-design:"在标题就把话讲明白"）。
+ */
+export const CONCLUSION_IN_H1_WORDS = 8;
+
 export function aiCrawlerRule(resources: Resources): Finding[] {
   const out: Finding[] = [];
   const robots = resources.robotsTxt;
@@ -634,6 +642,14 @@ export function aiFriendlyRule(doc: Doc): Finding[] {
   }
 
   // 3. First paragraph should lead with the conclusion (TL;DR).
+  // 结论可以放在**标题**里,也可以放在首段里 —— 标题本身就是一句结论时,
+  // 不要求首段再重复一遍(见 skills/site-design:"在标题就把话讲明白")。
+  const h1Words = (doc.select('h1').map(([t]) => t).find((t) => t.trim() !== '') ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (h1Words >= CONCLUSION_IN_H1_WORDS) return out;
+
   const firstParagraph = doc
     .select('p')
     .map(([t]) => t)
