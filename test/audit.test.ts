@@ -66,9 +66,9 @@ describe('the rule registry', () => {
     // test and the Rust one have to change together.
     const expected: Record<string, string[]> = {
       'seo/title-missing': ['error'],
-      'seo/title-length': ['warning'],
+      'seo/title-length': ['info', 'warning'],
       'seo/description-missing': ['error'],
-      'seo/description-length': ['warning'],
+      'seo/description-length': ['info', 'warning'],
       'seo/h1-missing': ['error'],
       'seo/h1-multiple': ['warning'],
       'seo/heading-order': ['warning'],

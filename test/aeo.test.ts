@@ -273,11 +273,11 @@ describe('aeo/jsonld-missing', () => {
     expect(f!.severity).toBe('warning');
   });
 
-  it('does not flag a page with a valid FAQPage block', () => {
+  it('does not flag a page with a valid Article block', () => {
     const findings = aeo.jsonLdRule(
       doc(`<html><head>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is AEO?"}]}
+{"@context":"https://schema.org","@type":"Article","headline":"What is AEO?"}
 </script>
 </head><body></body></html>`),
     );
@@ -308,12 +308,15 @@ describe('aeo/jsonld-invalid', () => {
 });
 
 describe('aeo/jsonld-type-suboptimal', () => {
-  it('flags a JSON-LD block with an unimportant type', () => {
+  it('flags a JSON-LD block with a retired type', () => {
+    // FAQ rich results stopped appearing in Google Search on May 7, 2026.
+    // The markup is still valid and still parsed, so the rule only reports it
+    // as info — it never tells anyone to delete it.
     const findings = aeo.jsonLdRule(
       doc(
         `<html><head>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BreadcrumbList"}
+{"@context":"https://schema.org","@type":"FAQPage"}
 </script>
 </head><body></body></html>`,
       ),
@@ -323,8 +326,8 @@ describe('aeo/jsonld-type-suboptimal', () => {
     expect(f!.severity).toBe('info');
   });
 
-  it('does not flag an important schema type', () => {
-    for (const type of ['FAQPage', 'HowTo', 'Article', 'Organization']) {
+  it('does not flag a schema type Google still documents', () => {
+    for (const type of ['Article', 'Organization', 'BreadcrumbList', 'Product']) {
       const findings = aeo.jsonLdRule(
         doc(
           `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"${type}"}</script></head><body></body></html>`,

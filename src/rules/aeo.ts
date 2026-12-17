@@ -526,8 +526,30 @@ export function llmsTxtRule(resources: Resources): Finding[] {
   return out;
 }
 
-/** The JSON-LD types we consider important for answer engines. */
-const IMPORTANT_SCHEMA_TYPES = ['FAQPage', 'HowTo', 'Article', 'Organization'];
+/**
+ * The JSON-LD types Google still documents as a supported feature.
+ *
+ * `FAQPage` and `HowTo` are deliberately absent. FAQ rich results stopped
+ * appearing in Google Search on May 7, 2026; HowTo rich results were
+ * deprecated in September 2023. The markup itself is still valid Schema.org
+ * and Google says there is no need to remove it — so this rule never tells
+ * anyone to delete it. It only says that the types on the page no longer
+ * earn anything.
+ */
+const IMPORTANT_SCHEMA_TYPES = [
+  'Article',
+  'Organization',
+  'WebSite',
+  'BreadcrumbList',
+  'Product',
+  'SoftwareApplication',
+  'Event',
+  'JobPosting',
+  'Recipe',
+  'VideoObject',
+  'ProfilePage',
+  'QAPage',
+];
 
 /** AEO-03 — JSON-LD structured data must exist, parse, and use useful types. */
 export function jsonLdRule(doc: Doc): Finding[] {
@@ -611,10 +633,10 @@ export function jsonLdRule(doc: Doc): Finding[] {
             'aeo/jsonld-type-suboptimal',
             FAMILY,
             'info',
-            `No high-value schema type found (found: ${types.join(', ')}).`,
-            'Add FAQPage, HowTo, Article or Organization markup — these drive AI answers.',
+            `The structured data only uses types Google no longer acts on (found: ${types.join(', ')}).`,
+            'Add a type Google still documents: Article, Organization, BreadcrumbList, Product, SoftwareApplication, Event and similar. Keep the markup matching the visible text — that is the part that matters, since Google states that AI Overviews and AI Mode need no particular schema.',
           ),
-          '{\n  "@context": "https://schema.org",\n  "@type": "FAQPage",\n  "mainEntity": [\n    {\n      "@type": "Question",\n      "name": "What is AEO?",\n      "acceptedAnswer": { "@type": "Answer", "text": "..." }\n    }\n  ]\n}',
+          '{\n  "@context": "https://schema.org",\n  "@type": "Article",\n  "headline": "What is AEO?",\n  "author": { "@type": "Organization", "name": "AEOLint" }\n}',
         ),
         'script[type="application/ld+json"]',
       ),
