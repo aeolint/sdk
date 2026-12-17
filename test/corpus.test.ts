@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { audit, RULE_IDS } from '../src/index.js';
+import { audit, RULE_IDS, SITE_RULE_IDS, SITE_RULES } from '../src/index.js';
 import {
   expectedIds,
   firedIds,
@@ -31,6 +31,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const corpusPath = join(here, '..', 'fixtures', 'corpus.json');
 
 const corpus: Corpus = JSON.parse(readFileSync(corpusPath, 'utf8'));
+
+/** Every rule id the engine implements — page rules and site rules. */
+const ALL_RULE_IDS: readonly string[] = [...RULE_IDS, ...SITE_RULES.map((r) => r.id)];
 
 describe('fixtures/corpus.json', () => {
   it('is a well-formed corpus', () => {
@@ -57,11 +60,11 @@ describe('fixtures/corpus.json', () => {
       }
       expect(Array.isArray(c.expect)).toBe(true);
       for (const id of c.expect) {
-        expect(RULE_IDS).toContain(id);
+        expect(ALL_RULE_IDS).toContain(id);
       }
       if (c.severities !== undefined) {
         for (const [id, severity] of Object.entries(c.severities)) {
-          expect(RULE_IDS).toContain(id);
+          expect(ALL_RULE_IDS).toContain(id);
           expect(['error', 'warning', 'info']).toContain(severity);
         }
       }
@@ -72,6 +75,8 @@ describe('fixtures/corpus.json', () => {
     const covered = new Set(corpus.cases.flatMap((c) => c.expect));
     const missing = RULE_IDS.filter((id) => !covered.has(id));
     expect(missing).toEqual([]);
+    const missingSite = SITE_RULES.map((r) => r.id).filter((id) => !covered.has(id));
+    expect(missingSite).toEqual([]);
   });
 });
 
@@ -92,6 +97,20 @@ describe('the engine agrees with the corpus on severities', () => {
       const got = firedSeverities(report.findings);
       for (const [id, severity] of Object.entries(c.severities!)) {
         expect(got[id]).toBe(severity);
+      }
+    });
+  }
+});
+
+describe('the engine agrees with the corpus on messages', () => {
+  for (const c of corpus.cases) {
+    if (c.messages === undefined) continue;
+    it(c.id, () => {
+      const report = audit(siteFromCase(c), optionsFromCase(c));
+      for (const [id, message] of Object.entries(c.messages!)) {
+        const found = report.findings.find((f) => f.rule === id);
+        expect(found, `${id} 没有命中`).toBeDefined();
+        expect(found!.message).toBe(message);
       }
     });
   }

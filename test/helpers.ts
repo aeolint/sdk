@@ -2,7 +2,7 @@
  * Test helpers: turn a fixture case into a `SiteInput`.
  */
 
-import type { Fetched, Severity, SiteInput } from '../src/types.js';
+import type { Fetched, Severity, SiteInput, SiteMap } from '../src/types.js';
 
 /** One case from `fixtures/corpus.json`. */
 export interface CorpusCase {
@@ -33,6 +33,11 @@ export interface CorpusCase {
   status?: number;
   /** The response headers, lowercase keys. Defaults to `{}`. */
   headers?: Record<string, string>;
+  /**
+   * The crawled site, when the case exercises the site-level rules.
+   * The same shape the crawl writes to `site.json`.
+   */
+  site?: SiteMap;
   expect: string[];
   /**
    * The expected severity per rule id. When a case carries this, both
@@ -40,6 +45,14 @@ export interface CorpusCase {
    * compared.
    */
   severities?: Record<string, Severity>;
+  /**
+   * The expected message per rule id, when the case carries one.
+   *
+   * 规则 id 对上、级别对上，消息还是可能不同 ——
+   * 而消息是用户看到的那句话。两套引擎说的不是同一句话，
+   * 报告就自相矛盾了。所以消息也要逐字比对。
+   */
+  messages?: Record<string, string>;
 }
 
 /** The shape of `fixtures/corpus.json`. */
@@ -87,11 +100,13 @@ export function optionsFromCase(c: CorpusCase): {
   query?: string;
   linkStatus?: Record<string, number>;
   checkLlmsFull?: boolean;
+  siteMap?: SiteMap;
 } {
   return {
     query: c.query,
     linkStatus: c.linkStatus,
     checkLlmsFull: c.checkLlmsFull,
+    siteMap: c.site,
   };
 }
 

@@ -48,7 +48,7 @@ export interface SiteInput {
 export type Severity = 'error' | 'warning' | 'info';
 
 /** 规则族。geo 是 aeo 的别名（CLI 的 --preset geo 就是 aeo）。 */
-export type Family = 'seo' | 'aeo';
+export type Family = 'seo' | 'aeo' | 'site';
 
 /** 预设：recommended 全查，seo / aeo 只查一族。 */
 export type Preset = 'recommended' | 'seo' | 'aeo';
@@ -140,3 +140,48 @@ export declare function audit(
   site: SiteInput,
   opts?: { preset?: Preset; query?: string; linkStatus?: Record<string, number> },
 ): Report;
+
+
+/**
+ * 站点级审计的输入 —— 抓取层产出，规则层吃它。
+ *
+ * 与 Rust 的 `site_map.rs` 逐字一致：两边读同一个 `site.json`。
+ */
+export interface SiteMap {
+  /** 首页的最终 URL —— 点击深度从它算起。 */
+  home: string;
+  /** 抓到的每一页。 */
+  pages: SitePage[];
+  /** sitemap.xml 里列出的 URL（按出现顺序）。 */
+  sitemapUrls?: string[];
+  /** robots.txt 正文。 */
+  robotsTxt?: string;
+}
+
+/** 站点里的一个页面。 */
+export interface SitePage {
+  /** 这一页的最终 URL（跟完重定向之后）。 */
+  url: string;
+  /** HTTP 状态码；未知时 0。 */
+  status: number;
+  /** `<title>` 的文本。 */
+  title?: string;
+  /** `<meta name="description">` 的内容。 */
+  description?: string;
+  /** `<link rel="canonical">` 的 href。 */
+  canonical?: string;
+  /** 这页不许索引（meta robots 或 `X-Robots-Tag` 说了 noindex）。 */
+  noindex?: boolean;
+  /** `<link rel="alternate">` 的 hreflang 值（按出现顺序）。 */
+  hreflang?: string[];
+  /** `<html lang>`。 */
+  lang?: string;
+  /** 这一页链到的**站内** URL。 */
+  links?: string[];
+  /** 可见文本。 */
+  text?: string;
+  /** 跳到这里之前跳了几跳（0 = 没跳）。 */
+  redirectHops?: number;
+  /** 跳过来的路径（第一跳在前）。 */
+  redirectChain?: string[];
+}

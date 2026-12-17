@@ -836,6 +836,637 @@
         "aeo/llms-full-txt-missing"
       ],
       "severities": {}
+    },
+    {
+      "id": "site/orphan-page",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": []
+          },
+          {
+            "url": "https://example.com/orphan/",
+            "status": 200,
+            "links": []
+          }
+        ]
+      },
+      "expect": [
+        "site/orphan-page"
+      ],
+      "severities": {
+        "site/orphan-page": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/orphan-page": "No page on this site links to https://example.com/orphan/."
+      }
+    },
+    {
+      "id": "site/unreachable-page",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/"
+            ]
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [
+              "https://example.com/b/"
+            ]
+          },
+          {
+            "url": "https://example.com/b/",
+            "status": 200,
+            "links": [
+              "https://example.com/a/"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        "site/unreachable-page"
+      ],
+      "severities": {
+        "site/unreachable-page": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/unreachable-page": "https://example.com/a/ is linked to, but not reachable from the home page — the pages linking to it are themselves cut off."
+      }
+    },
+    {
+      "id": "site/deep-page",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/a/"
+            ]
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [
+              "https://example.com/b/"
+            ]
+          },
+          {
+            "url": "https://example.com/b/",
+            "status": 200,
+            "links": [
+              "https://example.com/c/"
+            ]
+          },
+          {
+            "url": "https://example.com/c/",
+            "status": 200,
+            "links": [
+              "https://example.com/d/"
+            ]
+          },
+          {
+            "url": "https://example.com/d/",
+            "status": 200,
+            "links": []
+          }
+        ]
+      },
+      "expect": [
+        "site/deep-page"
+      ],
+      "severities": {
+        "site/deep-page": "info"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/deep-page": "https://example.com/d/ is 4 clicks from the home page (over 3)."
+      }
+    },
+    {
+      "id": "site/hub-page",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/docs/"
+            ]
+          },
+          {
+            "url": "https://example.com/docs/",
+            "status": 200,
+            "links": [
+              "https://example.com/a/",
+              "https://example.com/b/",
+              "https://example.com/c/"
+            ]
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [
+              "https://example.com/docs/"
+            ]
+          },
+          {
+            "url": "https://example.com/b/",
+            "status": 200,
+            "links": [
+              "https://example.com/docs/"
+            ]
+          },
+          {
+            "url": "https://example.com/c/",
+            "status": 200,
+            "links": [
+              "https://example.com/docs/"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        "site/hub-page"
+      ],
+      "severities": {
+        "site/hub-page": "info"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/hub-page": "https://example.com/docs/ has the most inbound links on this site (4)."
+      }
+    },
+    {
+      "id": "site/sitemap-noindex",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [],
+            "noindex": true
+          }
+        ],
+        "sitemapUrls": [
+          "https://example.com/"
+        ]
+      },
+      "expect": [
+        "site/sitemap-noindex"
+      ],
+      "severities": {
+        "site/sitemap-noindex": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/sitemap-noindex": "https://example.com/ is listed in sitemap.xml but asks not to be indexed."
+      }
+    },
+    {
+      "id": "site/sitemap-dead-url",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/broken/"
+            ]
+          },
+          {
+            "url": "https://example.com/broken/",
+            "status": 404,
+            "links": []
+          }
+        ],
+        "sitemapUrls": [
+          "https://example.com/",
+          "https://example.com/broken/"
+        ]
+      },
+      "expect": [
+        "site/sitemap-dead-url"
+      ],
+      "severities": {
+        "site/sitemap-dead-url": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/sitemap-dead-url": "https://example.com/broken/ is listed in sitemap.xml but answers with status 404."
+      }
+    },
+    {
+      "id": "site/sitemap-unlisted",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": []
+          }
+        ],
+        "sitemapUrls": [
+          "https://example.com/other/"
+        ]
+      },
+      "expect": [
+        "site/sitemap-unlisted"
+      ],
+      "severities": {
+        "site/sitemap-unlisted": "info"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/sitemap-unlisted": "https://example.com/ is not listed in sitemap.xml."
+      }
+    },
+    {
+      "id": "site/soft-404",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/missing/",
+            "status": 200,
+            "links": [],
+            "title": "404 Not Found",
+            "text": "The page you are looking for does not exist."
+          }
+        ]
+      },
+      "expect": [
+        "site/soft-404"
+      ],
+      "severities": {
+        "site/soft-404": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/soft-404": "https://example.com/missing/ answers 200 but the page says it does not exist."
+      }
+    },
+    {
+      "id": "site/redirect-chain",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/old/",
+            "status": 200,
+            "links": [],
+            "redirectHops": 2,
+            "redirectChain": [
+              "https://example.com/old/",
+              "https://example.com/older/"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        "site/redirect-chain"
+      ],
+      "severities": {
+        "site/redirect-chain": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/redirect-chain": "https://example.com/old/ is reached through 2 redirects (https://example.com/old/ -> https://example.com/older/)."
+      }
+    },
+    {
+      "id": "site/canonical-invalid-target",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [],
+            "canonical": "https://example.com/missing/"
+          }
+        ]
+      },
+      "expect": [
+        "site/canonical-invalid-target"
+      ],
+      "severities": {
+        "site/canonical-invalid-target": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/canonical-invalid-target": "https://example.com/a/ points its canonical at https://example.com/missing/, which was not found on this site."
+      }
+    },
+    {
+      "id": "site/canonical-noindex-conflict",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [],
+            "canonical": "https://example.com/a/",
+            "noindex": true
+          }
+        ]
+      },
+      "expect": [
+        "site/canonical-noindex-conflict"
+      ],
+      "severities": {
+        "site/canonical-noindex-conflict": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/canonical-noindex-conflict": "https://example.com/a/ has both a canonical link and a noindex."
+      }
+    },
+    {
+      "id": "site/hreflang-not-self-referencing",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/zh/"
+            ]
+          },
+          {
+            "url": "https://example.com/zh/",
+            "status": 200,
+            "links": [],
+            "canonical": "https://example.com/",
+            "hreflang": [
+              "en",
+              "zh"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        "site/hreflang-not-self-referencing"
+      ],
+      "severities": {
+        "site/hreflang-not-self-referencing": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/hreflang-not-self-referencing": "https://example.com/zh/ declares hreflang alternates but its canonical points at https://example.com/."
+      }
+    },
+    {
+      "id": "site/duplicate-title",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/a/",
+              "https://example.com/b/"
+            ]
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [],
+            "title": "Same title"
+          },
+          {
+            "url": "https://example.com/b/",
+            "status": 200,
+            "links": [],
+            "title": "Same title"
+          }
+        ]
+      },
+      "expect": [
+        "site/duplicate-title",
+        "site/duplicate-title"
+      ],
+      "severities": {
+        "site/duplicate-title": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/duplicate-title": "2 pages on this site share the title \"Same title\": https://example.com/a/, https://example.com/b/."
+      }
+    },
+    {
+      "id": "site/duplicate-description",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/a/",
+              "https://example.com/b/"
+            ]
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": [],
+            "description": "Same description"
+          },
+          {
+            "url": "https://example.com/b/",
+            "status": 200,
+            "links": [],
+            "description": "Same description"
+          }
+        ]
+      },
+      "expect": [
+        "site/duplicate-description",
+        "site/duplicate-description"
+      ],
+      "severities": {
+        "site/duplicate-description": "info"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/duplicate-description": "2 pages on this site share the same meta description."
+      }
+    },
+    {
+      "id": "site/url-variant-duplicate",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": [
+              "https://example.com/a"
+            ]
+          },
+          {
+            "url": "https://example.com/a",
+            "status": 200,
+            "links": []
+          },
+          {
+            "url": "https://example.com/a/",
+            "status": 200,
+            "links": []
+          }
+        ]
+      },
+      "expect": [
+        "site/url-variant-duplicate",
+        "site/url-variant-duplicate"
+      ],
+      "severities": {
+        "site/url-variant-duplicate": "warning"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/url-variant-duplicate": "2 URLs on this site are the same address written differently: https://example.com/a, https://example.com/a/."
+      }
+    },
+    {
+      "id": "site/robots-syntax",
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
+      "site": {
+        "home": "https://example.com/",
+        "pages": [
+          {
+            "url": "https://example.com/",
+            "status": 200,
+            "links": []
+          }
+        ],
+        "robotsTxt": "User-agent: *\nDisallow: /private/\nCrawl-delay: 5\n"
+      },
+      "expect": [
+        "site/robots-syntax"
+      ],
+      "severities": {
+        "site/robots-syntax": "error"
+      },
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "messages": {
+        "site/robots-syntax": "robots.txt line 3 uses \"crawl-delay\", which Google ignores."
+      }
     }
   ]
 }

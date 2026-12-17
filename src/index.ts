@@ -15,7 +15,8 @@ import { extractLlmsLinks, pageInfo } from './page.js';
 import { Doc } from './rules/common.js';
 import * as seo from './rules/seo.js';
 import * as aeo from './rules/aeo.js';
-import type { Family, Fetched, PageInfo, Preset, Report, SiteInput } from './types.js';
+import * as siteRules from './rules/site.js';
+import type { Family, Fetched, PageInfo, Preset, Report, SiteInput, SiteMap } from './types.js';
 
 export type {
   Family,
@@ -26,6 +27,8 @@ export type {
   Report,
   Severity,
   SiteInput,
+  SiteMap,
+  SitePage,
 } from './types.js';
 export { score, countBySeverity, type Score } from './score.js';
 export { sortBySeverity } from './finding.js';
@@ -101,6 +104,38 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'aeo/llms-full-txt-missing', family: 'aeo', severity: 'info', checks: 'llms-full.txt exists next to llms.txt.' },
   { id: 'aeo/llms-full-txt-empty', family: 'aeo', severity: 'warning', checks: 'llms-full.txt is not empty.' },
   { id: 'aeo/query-coverage-missing', family: 'aeo', severity: 'warning', checks: 'The page covers the question the caller asked.' },
+
+];
+
+
+/**
+ * The site-level rules, in execution order.
+ *
+ * They live in their own registry because they have their own denominator:
+ * a page audit runs 39 rules, a site scan runs those 39 **plus** these.
+ * Mixing them into one list would make "N of M rules fired" mean different
+ * things depending on what was scanned.
+ *
+ * They only run when the caller hands in a site map — the whole site is the
+ * input, and a single page cannot answer "is anything linking to this?".
+ */
+export const SITE_RULES: readonly RuleInfo[] = [
+  { id: 'site/orphan-page', family: 'site', severity: 'warning', checks: 'Some page on the site links to this page.' },
+  { id: 'site/unreachable-page', family: 'site', severity: 'warning', checks: 'This page is reachable from the home page.' },
+  { id: 'site/deep-page', family: 'site', severity: 'info', checks: 'This page is not more than three clicks from the home page.' },
+  { id: 'site/hub-page', family: 'site', severity: 'info', checks: 'The site has a page most of its links point to.' },
+  { id: 'site/sitemap-noindex', family: 'site', severity: 'error', checks: 'Pages listed in sitemap.xml can be indexed.' },
+  { id: 'site/sitemap-dead-url', family: 'site', severity: 'error', checks: 'Every URL in sitemap.xml answers with a 2xx status.' },
+  { id: 'site/sitemap-unlisted', family: 'site', severity: 'info', checks: 'Indexable pages are listed in sitemap.xml.' },
+  { id: 'site/soft-404', family: 'site', severity: 'error', checks: 'A 200 response does not carry an error page.' },
+  { id: 'site/redirect-chain', family: 'site', severity: 'warning', checks: 'Pages are reached in one redirect, not a chain.' },
+  { id: 'site/canonical-invalid-target', family: 'site', severity: 'error', checks: 'The canonical URL points at a page that exists.' },
+  { id: 'site/canonical-noindex-conflict', family: 'site', severity: 'error', checks: 'A page does not have both a canonical link and a noindex.' },
+  { id: 'site/hreflang-not-self-referencing', family: 'site', severity: 'warning', checks: 'Each language version canonicalises to itself.' },
+  { id: 'site/duplicate-title', family: 'site', severity: 'warning', checks: 'Every page has its own title.' },
+  { id: 'site/duplicate-description', family: 'site', severity: 'info', checks: 'Every page has its own meta description.' },
+  { id: 'site/url-variant-duplicate', family: 'site', severity: 'warning', checks: 'One page does not live at several addresses.' },
+  { id: 'site/robots-syntax', family: 'site', severity: 'error', checks: 'robots.txt only uses the four directives Google honours.' },
 ];
 
 /** Total number of rules the engine implements. */
@@ -195,7 +230,13 @@ const LEADING_WHITESPACE = new RegExp(
  */
 export function audit(
   site: SiteInput,
-  opts?: { preset?: Preset; query?: string; linkStatus?: Record<string, number> },
+  opts?: {
+    preset?: Preset;
+    query?: string;
+    linkStatus?: Record<string, number>;
+    /** The crawled site — the site-level rules need it. */
+    siteMap?: SiteMap;
+  },
 ): Report {
   const preset: Preset = opts?.preset ?? 'recommended';
 
@@ -251,6 +292,20 @@ export function audit(
     );
   }
 
+  // 站点级规则：只有在给了整站输入时才跑。
+  // 它们需要 site.json —— 单页审计给不了。没给就不跑，不是"通过"。
+  const siteMap = opts?.siteMap;
+  let siteInfo: { pages: number; checked: number; fired: number } | undefined;
+  if (siteMap !== undefined && presetIncludesFamily(preset, 'site')) {
+    const siteFindings = siteRules.run(siteMap);
+    siteInfo = {
+      pages: siteMap.pages.length,
+      checked: SITE_RULES.length,
+      fired: siteFindings.length,
+    };
+    findings.push(...siteFindings);
+  }
+
   const scored = score(findings);
   return {
     score: scored.value,
@@ -266,8 +321,10 @@ export function audit(
       status: site.page.status,
       headers: site.page.headers,
     }),
+    // The site-level accounting — only present when a site was scanned.
+    ...(siteInfo === undefined ? {} : { site: siteInfo }),
   };
 }
 
-export { seo as seoRules, aeo as aeoRules };
+export { seo as seoRules, aeo as aeoRules, siteRules };
 export type { Resources } from './rules/aeo.js';
