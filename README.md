@@ -65,14 +65,51 @@ interface Report {
 
 ## The rules
 
-31 rules in two families. The ids are the reconciliation contract: they are
-byte-identical to the Rust engine's and to the rule table on
-[aeolint.dev](https://aeolint.dev).
+39 page rules in two families, plus 16 site-level rules in a third. The ids are
+the reconciliation contract: they are byte-identical to the Rust engine's and
+to the rule table on [aeolint.dev](https://aeolint.dev).
 
 | Family | Rules |
 |---|---|
 | `seo` | `title-missing`, `title-length`, `description-missing`, `description-length`, `h1-missing`, `h1-multiple`, `heading-order`, `canonical-missing`, `canonical-invalid`, `robots-missing`, `sitemap-missing`, `img-alt-missing`, `opengraph-missing`, `http-status`, `x-robots-tag`, `link-canonical-conflict` |
 | `aeo` | `ai-crawler-blocked`, `ai-crawler-not-allowed`, `ai-crawlers-robots-missing`, `llms-txt-missing`, `llms-txt-empty`, `llms-txt-title-missing`, `llms-txt-summary-missing`, `llms-txt-links-missing`, `llms-txt-link-format`, `jsonld-missing`, `jsonld-invalid`, `jsonld-type-suboptimal`, `content-thin`, `question-headings-missing`, `tldr-missing` |
+| `site` | `orphan-page`, `unreachable-page`, `deep-page`, `hub-page`, `sitemap-noindex`, `sitemap-dead-url`, `sitemap-unlisted`, `soft-404`, `redirect-chain`, `canonical-invalid-target`, `canonical-noindex-conflict`, `hreflang-not-self-referencing`, `duplicate-title`, `duplicate-description`, `url-variant-duplicate`, `robots-syntax` |
+
+### The site family needs a site, not a page
+
+The `site` rules answer questions that only exist at the scale of a whole
+site: is any page linked to at all, how deep is it, does the sitemap match the
+site. So they read a **site map** instead of a page:
+
+```ts
+const report = audit(site, {
+  siteMap: {
+    home: 'https://example.com/',
+    pages: [
+      {
+        url: 'https://example.com/',
+        status: 200,
+        title: 'Example',
+        links: ['https://example.com/docs/'],
+      },
+    ],
+    sitemapUrls: ['https://example.com/'],
+  },
+});
+```
+
+The map is what the crawl writes to `site.json` — the Rust CLI's `scan`
+command produces exactly this file. **The crawl is written once; the verdict
+is written twice** (once per engine), because the crawl is network work and
+the verdict has to be the same on both sides.
+
+Without a site map the site rules do not run. That is not "no findings" —
+it is "not asked". The report carries a `site` block (`pages`, `checked`,
+`fired`) whenever a scan happened.
+
+`SITE_RULES` is exported separately from `RULES`: the site rules have their
+own denominator, and mixing them into one list would make "N of M rules
+fired" mean different things depending on what was scanned.
 
 Three of the SEO rules read the **response headers**, not the body — that is
 why `Fetched` carries `status` and `headers`:
@@ -83,15 +120,16 @@ why `Fetched` carries `status` and `headers`:
 | `seo/x-robots-tag` | Info | The `X-Robots-Tag` header does not say `noindex` / `nofollow` — and if it does while the markup claims to be indexable, it says so. |
 | `seo/link-canonical-conflict` | Error | The `Link: rel=canonical` header and the page's `<link rel="canonical">` name the same URL. |
 
-`RULES` and `RULE_IDS` are exported for UIs that want to render the whole
-table rather than only the findings.
+`RULES`, `RULE_IDS` and `SITE_RULES` are exported for UIs that want to render
+the whole table rather than only the findings.
 
 ## Two engines, one corpus
 
 The Rust CLI keeps its own engine. The two are kept honest by a
 **reconciliation corpus**: `fixtures/corpus.json` holds one case per rule
 plus a few negative ones, and both engines run it and compare the rule id
-sets. A case looks like this:
+sets — the severities too, and (for the site cases) the **messages verbatim**:
+two engines that say different things in the report contradict each other. A case looks like this:
 
 ```json
 {
