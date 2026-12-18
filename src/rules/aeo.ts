@@ -931,12 +931,15 @@ export function passageSelfContainedRule(doc: Doc): Finding[] {
     if (word === undefined) continue;
     out.push(
       withLocation(
-        finding(
-          'aeo/passage-self-contained',
-          FAMILY,
-          'info',
-          `The paragraph under \`${heading}\` starts with "${word}", so it does not stand on its own: ${first}`,
-          'Name the subject in the first sentence. Answer engines quote the paragraph, not the page — a passage that begins with a back-reference reads as a sentence with no subject.',
+        withExample(
+          finding(
+            'aeo/passage-self-contained',
+            FAMILY,
+            'info',
+            `The paragraph under \`${heading}\` starts with "${word}", so it does not stand on its own: ${first}`,
+            'Name the subject in the first sentence. Answer engines quote the paragraph, not the page — a passage that begins with a back-reference reads as a sentence with no subject.',
+          ),
+          `<h2>${heading}</h2>\n<p>The retry queue retries failed deliveries with exponential backoff.</p>`,
         ),
         `h2, h3: ${heading}`,
       ),

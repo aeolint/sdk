@@ -31,6 +31,15 @@ export type {
   SitePage,
 } from './types.js';
 export { score, countBySeverity, type Score } from './score.js';
+
+/**
+ * The engine version.
+ *
+ * It goes into the report so a consumer can tell which engine produced it.
+ * The Rust CLI reports its own crate version; the two are bumped together
+ * (a test reads package.json and compares, so it cannot drift).
+ */
+export const VERSION = '0.2.0';
 export { sortBySeverity } from './finding.js';
 export { pageInfo, extractLlmsLinks } from './page.js';
 export { Doc } from './rules/common.js';
@@ -309,12 +318,15 @@ export function audit(
 
   const scored = score(findings);
   return {
+    version: VERSION,
+    target: site.target,
+    preset,
     score: scored.value,
     grade: scored.grade,
     counts: countBySeverity(findings),
-    findings: sortBySeverity(findings),
     rulesTotal: rulesForPreset(preset),
     rulesChecked: rulesForPreset(preset),
+    response: { status: site.page.status, headers: site.page.headers },
     // What page did we just audit? Without this the report says only what
     // is wrong with it, and the reader cannot tell which page that is.
     page: pageInfo(doc, {
@@ -322,6 +334,7 @@ export function audit(
       status: site.page.status,
       headers: site.page.headers,
     }),
+    findings: sortBySeverity(findings),
     // The site-level accounting — only present when a site was scanned.
     ...(siteInfo === undefined ? {} : { site: siteInfo }),
   };

@@ -116,6 +116,17 @@ describe('the engine agrees with the corpus on messages', () => {
   }
 });
 
+describe('the engine agrees with the corpus on the report shape', () => {
+  for (const c of corpus.cases) {
+    if (c.expectReport === undefined) continue;
+    it(c.id, () => {
+      const report = audit(siteFromCase(c), optionsFromCase(c));
+      const { version, ...rest } = report;
+      expect(rest).toEqual(c.expectReport!);
+    });
+  }
+});
+
 describe('the engine agrees with the corpus (seo preset)', () => {
   for (const c of corpus.cases) {
     it(`${c.id} [seo]`, () => {

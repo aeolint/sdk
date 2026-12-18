@@ -15,6 +15,59 @@
       ],
       "severities": {
         "seo/title-missing": "error"
+      },
+      "expectReport": {
+        "target": "https://example.com/",
+        "preset": "recommended",
+        "score": 91,
+        "grade": "A",
+        "counts": {
+          "error": 1,
+          "warning": 0,
+          "info": 1
+        },
+        "rulesTotal": 40,
+        "rulesChecked": 40,
+        "response": {
+          "status": 200,
+          "headers": {}
+        },
+        "page": {
+          "url": "https://example.com/",
+          "status": 200,
+          "description": "AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.",
+          "canonical": "https://example.com/page",
+          "h1": [
+            "What is AEO (Answer Engine Optimization)?"
+          ],
+          "siteName": "example.com",
+          "indexable": true,
+          "ogTitle": "OG title",
+          "ogDescription": "OG description",
+          "ogImage": "https://example.com/og.png",
+          "twitterCard": "summary_large_image",
+          "hreflang": [],
+          "words": 117
+        },
+        "findings": [
+          {
+            "rule": "seo/title-missing",
+            "family": "seo",
+            "severity": "error",
+            "message": "The page has no <title> element.",
+            "fix": "Add a <title> that says what the page is about. Google will make one up from the main heading or the link text, but then you do not control what the result says.",
+            "example": "<title>AEOLint — The all-in-one SEO/AEO/GEO linter</title>",
+            "location": "head > title"
+          },
+          {
+            "rule": "aeo/llms-full-txt-missing",
+            "family": "aeo",
+            "severity": "info",
+            "message": "/llms-full.txt is missing.",
+            "fix": "Optional: publish an /llms-full.txt with the whole site as plain text, for agents that want everything rather than a map.",
+            "location": "/llms-full.txt"
+          }
+        ]
       }
     },
     {
@@ -377,6 +430,52 @@
       ],
       "severities": {
         "aeo/llms-txt-missing": "info"
+      },
+      "expectReport": {
+        "target": "https://example.com/",
+        "preset": "recommended",
+        "score": 99,
+        "grade": "A",
+        "counts": {
+          "error": 0,
+          "warning": 0,
+          "info": 1
+        },
+        "rulesTotal": 40,
+        "rulesChecked": 40,
+        "response": {
+          "status": 200,
+          "headers": {}
+        },
+        "page": {
+          "url": "https://example.com/",
+          "status": 200,
+          "title": "What is AEO (Answer Engine Optimization)?",
+          "description": "AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.",
+          "canonical": "https://example.com/page",
+          "h1": [
+            "What is AEO (Answer Engine Optimization)?"
+          ],
+          "siteName": "example.com",
+          "indexable": true,
+          "ogTitle": "OG title",
+          "ogDescription": "OG description",
+          "ogImage": "https://example.com/og.png",
+          "twitterCard": "summary_large_image",
+          "hreflang": [],
+          "words": 117
+        },
+        "findings": [
+          {
+            "rule": "aeo/llms-txt-missing",
+            "family": "aeo",
+            "severity": "info",
+            "message": "/llms.txt is missing.",
+            "fix": "Optional: publish an /llms.txt that gives AI agents a curated map of your site.",
+            "example": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Getting started](https://example.com/docs/start): how to install and run AEOLint.",
+            "location": "/llms.txt"
+          }
+        ]
       }
     },
     {
@@ -549,7 +648,43 @@
       "headers": {},
       "id": "clean/page",
       "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>Put the conclusion first, in a sentence that would still make sense if it were quoted on its own. Follow it with the supporting detail, the caveats, and the links that let a reader check the reasoning for themselves.</p>\n</body>\n</html>",
-      "expect": []
+      "expect": [],
+      "expectReport": {
+        "target": "https://example.com/",
+        "preset": "recommended",
+        "score": 100,
+        "grade": "A",
+        "counts": {
+          "error": 0,
+          "warning": 0,
+          "info": 0
+        },
+        "rulesTotal": 40,
+        "rulesChecked": 40,
+        "response": {
+          "status": 200,
+          "headers": {}
+        },
+        "page": {
+          "url": "https://example.com/",
+          "status": 200,
+          "title": "What is AEO (Answer Engine Optimization)?",
+          "description": "AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.",
+          "canonical": "https://example.com/page",
+          "h1": [
+            "What is AEO (Answer Engine Optimization)?"
+          ],
+          "siteName": "example.com",
+          "indexable": true,
+          "ogTitle": "OG title",
+          "ogDescription": "OG description",
+          "ogImage": "https://example.com/og.png",
+          "twitterCard": "summary_large_image",
+          "hreflang": [],
+          "words": 117
+        },
+        "findings": []
+      }
     },
     {
       "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
@@ -1482,6 +1617,52 @@
       ],
       "severities": {
         "aeo/passage-self-contained": "info"
+      },
+      "expectReport": {
+        "target": "https://example.com/",
+        "preset": "recommended",
+        "score": 99,
+        "grade": "A",
+        "counts": {
+          "error": 0,
+          "warning": 0,
+          "info": 1
+        },
+        "rulesTotal": 40,
+        "rulesChecked": 40,
+        "response": {
+          "status": 200,
+          "headers": {}
+        },
+        "page": {
+          "url": "https://example.com/",
+          "status": 200,
+          "title": "What is AEO (Answer Engine Optimization)?",
+          "description": "AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.",
+          "canonical": "https://example.com/page",
+          "h1": [
+            "What is AEO (Answer Engine Optimization)?"
+          ],
+          "siteName": "example.com",
+          "indexable": true,
+          "ogTitle": "OG title",
+          "ogDescription": "OG description",
+          "ogImage": "https://example.com/og.png",
+          "twitterCard": "summary_large_image",
+          "hreflang": [],
+          "words": 97
+        },
+        "findings": [
+          {
+            "rule": "aeo/passage-self-contained",
+            "family": "aeo",
+            "severity": "info",
+            "message": "The paragraph under `How do you structure a page for an answer engine?` starts with \"it\", so it does not stand on its own: It retries failed deliveries with exponential backoff, so no event is lost when the downstream service is briefly unavailable.",
+            "fix": "Name the subject in the first sentence. Answer engines quote the paragraph, not the page — a passage that begins with a back-reference reads as a sentence with no subject.",
+            "example": "<h2>How do you structure a page for an answer engine?</h2>\n<p>The retry queue retries failed deliveries with exponential backoff.</p>",
+            "location": "h2, h3: How do you structure a page for an answer engine?"
+          }
+        ]
       }
     }
   ]

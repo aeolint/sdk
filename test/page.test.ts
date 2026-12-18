@@ -247,14 +247,19 @@ describe('the report', () => {
       },
     };
     const report = audit(site);
+    // 键的顺序也是形状的一部分 —— 与 Rust CLI 的 JSON 输出逐字对齐
     expect(Object.keys(report)).toEqual([
+      'version',
+      'target',
+      'preset',
       'score',
       'grade',
       'counts',
-      'findings',
       'rulesTotal',
       'rulesChecked',
+      'response',
       'page',
+      'findings',
     ]);
   });
 });

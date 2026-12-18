@@ -54,14 +54,21 @@ audit(site, { preset: 'aeo' });    // the 15 AEO / GEO rules only
 
 ```ts
 interface Report {
+  version: string;      // the engine version
+  target: string;       // what was audited
+  preset: string;       // which rule set ran
   score: number;        // 0-100
   grade: string;        // 'A' | 'B' | 'C' | 'D' | 'F'
   counts: { error: number; warning: number; info: number };
-  findings: Finding[];  // sorted by severity
   rulesTotal: number;   // how many rules this preset covers
   rulesChecked: number; // how many rules actually ran
+  response: { status: number; headers: Record<string, string> };
+  page: PageInfo;       // what the page is
+  findings: Finding[];  // sorted by severity
 }
 ```
+
+**这个形状与 Rust CLI 的 `--json` 逐字一致** —— 字段名、字段顺序、值都一样。
 
 ## The rules
 
@@ -129,7 +136,12 @@ The Rust CLI keeps its own engine. The two are kept honest by a
 **reconciliation corpus**: `fixtures/corpus.json` holds one case per rule
 plus a few negative ones, and both engines run it and compare the rule id
 sets — the severities too, and (for the site cases) the **messages verbatim**:
-two engines that say different things in the report contradict each other. A case looks like this:
+two engines that say different things in the report contradict each other.
+
+The corpus also pins the **report shape** (`expectReport`): both engines
+serialize their own report and compare it against the shared expectation,
+field for field. That is what keeps the two CLIs' `--json` output
+interchangeable — a CI gate written against one works against the other. A case looks like this:
 
 ```json
 {

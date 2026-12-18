@@ -73,6 +73,12 @@ export interface Finding {
 
 /** 审计结果。 */
 export interface Report {
+  /** 引擎版本 */
+  version: string;
+  /** 被审的目标（网址或路径） */
+  target: string;
+  /** 用的哪套预设 */
+  preset: string;
   /** 0-100 */
   score: number;
   /** 等级：S / A / B / C / D */
@@ -87,6 +93,14 @@ export interface Report {
   rulesChecked: number;
   /** 被扫的页面本身的基本信息 */
   page: PageInfo;
+  /**
+   * 服务器说了什么。
+   *
+   * 响应头是一等信息：`X-Robots-Tag` / `Link: rel=canonical` / 状态码
+   * 这几条规则就是靠它判的 —— 读 JSON 的人不该为了知道规则为什么响
+   * 再去抓一次。
+   */
+  response: { status: number; headers: Record<string, string> };
 }
 
 /**

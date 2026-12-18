@@ -46,6 +46,14 @@ export interface CorpusCase {
    */
   severities?: Record<string, Severity>;
   /**
+   * The expected report, when the case carries one.
+   *
+   * 规则 id 对上、级别对上、消息对上 —— **报告的形状还没对账过**。
+   * 这一项把两套引擎的 `--json` 输出逐字比一遍：字段名、字段顺序、值。
+   * 版本号不在里面 —— 两边各自报自己的版本，不该被这件事绑住。
+   */
+  expectReport?: Record<string, unknown>;
+  /**
    * The expected message per rule id, when the case carries one.
    *
    * 规则 id 对上、级别对上，消息还是可能不同 ——
