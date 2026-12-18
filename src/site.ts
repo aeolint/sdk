@@ -45,7 +45,13 @@ export function siteKey(url: string): string {
   let path = q < 0 ? pathAndQuery : pathAndQuery.slice(0, q);
   const query = q < 0 ? '' : pathAndQuery.slice(q + 1);
 
-  if (path.length > 1) path = path.replace(/\/+$/, '');
+  // 空的路径就是根路径 —— `https://x.com` 与 `https://x.com/` 是同一页。
+  //
+  // 不归一的话，首页会被抓两遍（一次是地址本身，一次是 sitemap 里的
+  // 带斜杠写法），于是同一页在图里出现两次：链接图的入链数翻倍，
+  // 还会报出「两页标题重复」这种根本不存在的重复。
+  if (path === '') path = '/';
+  else if (path.length > 1) path = path.replace(/\/+$/, '');
 
   let out = `${scheme}://${host}${path}`;
   if (query !== '') out += `?${query}`;
