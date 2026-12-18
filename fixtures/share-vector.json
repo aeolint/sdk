@@ -1,0 +1,55 @@
+{
+  "$comment": [
+    "分享链接的**唯一**真相：三处（Rust CLI / npm CLI / 浏览器）都必须从这里取期望值。",
+    "以前两处各抄一份字符串 —— 抄错不会报错，只会让某一端生成的链接在另一端解不开。",
+    "现在这一份是共享 fixture：Rust 的测试读兄弟仓 sdk/fixtures/（跟 corpus 同一个套路），",
+    "TS 的测试读本目录。两边都拿它当尺子。",
+    "",
+    "payloadJson 的**键序就是格式**：target, score, grade, counts, findings, rulesTotal, rulesChecked, preset。",
+    "findings 里每条：rule_id, rule_family, severity, message, suggestion, example, location。"
+  ],
+  "report": {
+    "target": "https://example.com/",
+    "preset": "recommended",
+    "score": 76,
+    "grade": "C",
+    "counts": {
+      "error": 2,
+      "warning": 0,
+      "info": 1
+    },
+    "rulesTotal": 34,
+    "rulesChecked": 34,
+    "findings": [
+      {
+        "rule_id": "seo/title-missing",
+        "rule_family": "seo",
+        "severity": "error",
+        "message": "The page has no <title> element.",
+        "suggestion": "Add a <title> of 10-60 characters.",
+        "example": "<title>AEOLint</title>",
+        "location": "head > title"
+      },
+      {
+        "rule_id": "seo/description-missing",
+        "rule_family": "seo",
+        "severity": "error",
+        "message": "The page has no meta description.",
+        "suggestion": "Add a <meta name=\"description\"> of 50-160 characters.",
+        "example": null,
+        "location": null
+      },
+      {
+        "rule_id": "aeo/llms-txt-missing",
+        "rule_family": "aeo",
+        "severity": "info",
+        "message": "No /llms.txt was found.",
+        "suggestion": "Add an /llms.txt describing the site.",
+        "example": null,
+        "location": null
+      }
+    ]
+  },
+  "payloadJson": "{\"target\":\"https://example.com/\",\"score\":76,\"grade\":\"C\",\"counts\":{\"error\":2,\"warning\":0,\"info\":1},\"findings\":[{\"rule_id\":\"seo/title-missing\",\"rule_family\":\"seo\",\"severity\":\"error\",\"message\":\"The page has no <title> element.\",\"suggestion\":\"Add a <title> of 10-60 characters.\",\"example\":\"<title>AEOLint</title>\",\"location\":\"head > title\"},{\"rule_id\":\"seo/description-missing\",\"rule_family\":\"seo\",\"severity\":\"error\",\"message\":\"The page has no meta description.\",\"suggestion\":\"Add a <meta name=\\\"description\\\"> of 50-160 characters.\",\"example\":null,\"location\":null},{\"rule_id\":\"aeo/llms-txt-missing\",\"rule_family\":\"aeo\",\"severity\":\"info\",\"message\":\"No /llms.txt was found.\",\"suggestion\":\"Add an /llms.txt describing the site.\",\"example\":null,\"location\":null}],\"rulesTotal\":34,\"rulesChecked\":34,\"preset\":\"recommended\"}",
+  "payload": "rZNNa8MwDIb_itE5_donhK5Qym5ju_S2juHFSmLmj2Cra0fpf5-chJGOlV12s6VXr_QY-QAkQ4UEOdRETcwnE9xL2xgcF95OIINY-ICQ395kUAWp-AgrDhd-6yhCfgAMwQfILzLYyeC0qyCfZqBd6SGfHTMotVMcZe3zAcLW4KtWbBLRT0iTwZHVMaayrMuW0mrz2SlSf_zAoCkFuk4ZWIxRVmmSdY2i4aOoZRTOi3nruBBo0KKjcarfVhVG0t6xfqmUkN8qX4rZdHQzFUUtgywIQ0wV_QOwvBcu758etKN5N--CJcYXsresUSqxEG0KjtlPRIWxCLpJ4v8EtUhSDLzPkbY6Jy3ebWAg30BLfz0dzc7ju60xQ9R0PwWUDGiMjSPa01k6Fp3StasxhHv0orUZs43YMWDJy6V-R3IDaQf0xk0F8ftETfg3wEs3X1x7kgbyy6v-vqqxeEemSpEmYGw_RUD-BrxKijPHLw"
+}
