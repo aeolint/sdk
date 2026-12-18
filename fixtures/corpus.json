@@ -1467,6 +1467,22 @@
       "messages": {
         "site/robots-syntax": "robots.txt line 3 uses \"crawl-delay\", which Google ignores."
       }
+    },
+    {
+      "robots": "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: Claude-SearchBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nUser-agent: CCBot\nAllow: /\n\nUser-agent: Bytespider\nAllow: /\n",
+      "sitemap": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://example.com/</loc></url>\n</urlset>",
+      "llms": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): how to install AEOLint.\n- [Rules](https://example.com/docs/rules): the full rule list.\n",
+      "llmsFull": "# AEOLint\n\n> The all-in-one linter for SEO, AEO, and GEO.\n\n## Docs\n- [Start](https://example.com/docs/start): the full text of the getting-started page.\n",
+      "status": 200,
+      "headers": {},
+      "id": "aeo/passage-self-contained",
+      "html": "<!DOCTYPE html>\n<html>\n<head>\n  <meta property=\"og:url\" content=\"https://example.com/page\">\n  <title>What is AEO (Answer Engine Optimization)?</title>\n  <meta name=\"description\" content=\"AEOLint audits your site for SEO, AEO and GEO in a single pass, with actionable fixes for every rule that fires.\">\n  <link rel=\"canonical\" href=\"https://example.com/page\">\n  <meta property=\"og:title\" content=\"OG title\">\n<meta property=\"og:description\" content=\"OG description\">\n<meta property=\"og:image\" content=\"https://example.com/og.png\">\n    <meta name=\"twitter:card\" content=\"summary_large_image\">\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\"}</script>\n</head>\n<body>\n  <h1>What is AEO (Answer Engine Optimization)?</h1>\n  <p>TL;DR: AEO means Answer Engine Optimization, a practice of structuring pages so AI engines can quote them accurately and often.</p>\n  <p>Answer engines pull short, factual passages out of a page and hand them to a reader as the answer to a question. If the page never states the answer plainly, the engine has to guess, and a guess is not a citation.</p>\n  <h2>How do you structure a page for an answer engine?</h2>\n  <p>It retries failed deliveries with exponential backoff, so no event is lost when the downstream service is briefly unavailable.</p>\n</body>\n</html>",
+      "expect": [
+        "aeo/passage-self-contained"
+      ],
+      "severities": {
+        "aeo/passage-self-contained": "info"
+      }
     }
   ]
 }

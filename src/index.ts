@@ -100,6 +100,7 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'aeo/question-headings-missing', family: 'aeo', severity: 'info', checks: 'Headings are phrased as What / How / Why questions.' },
   { id: 'aeo/tldr-missing', family: 'aeo', severity: 'info', checks: 'The first paragraph leads with the conclusion.' },
   { id: 'aeo/answer-first-missing', family: 'aeo', severity: 'info', checks: 'Every h2 / h3 section opens with a paragraph that answers it.' },
+  { id: 'aeo/passage-self-contained', family: 'aeo', severity: 'info', checks: 'The answer paragraph names its subject instead of pointing back at the text above.' },
   { id: 'aeo/llms-txt-link-unreachable', family: 'aeo', severity: 'warning', checks: 'The links in llms.txt actually open.' },
   { id: 'aeo/llms-full-txt-missing', family: 'aeo', severity: 'info', checks: 'llms-full.txt exists next to llms.txt.' },
   { id: 'aeo/llms-full-txt-empty', family: 'aeo', severity: 'warning', checks: 'llms-full.txt is not empty.' },
