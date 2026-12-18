@@ -91,6 +91,14 @@ export const RULES: readonly RuleInfo[] = [
   { id: 'seo/opengraph-image-svg', family: 'seo', severity: 'warning', checks: 'The og:image is a raster image (sharing platforms do not render SVG).' },
   { id: 'seo/opengraph-url-mismatch', family: 'seo', severity: 'warning', checks: 'og:url and the canonical link point at the same URL.' },
   { id: 'seo/twitter-card-missing', family: 'seo', severity: 'warning', checks: 'The page has a twitter:card.' },
+  { id: 'seo/link-text', family: 'seo', severity: 'warning', checks: 'Link text describes where the link leads (not "click here").' },
+  { id: 'seo/crawlable-anchors', family: 'seo', severity: 'warning', checks: 'The links a crawler cannot follow (javascript: or empty href).' },
+  { id: 'seo/is-crawlable', family: 'seo', severity: 'info', checks: "The page's own robots meta does not block indexing." },
+  { id: 'seo/hreflang-invalid', family: 'seo', severity: 'warning', checks: 'The hreflang values are language codes and point at absolute URLs.' },
+  { id: 'seo/charset-missing', family: 'seo', severity: 'warning', checks: 'The page declares its character encoding.' },
+  { id: 'seo/viewport', family: 'seo', severity: 'warning', checks: 'The page declares a viewport with width=device-width.' },
+  { id: 'seo/img-dimensions-missing', family: 'seo', severity: 'warning', checks: 'Every <img> carries a width and a height.' },
+  { id: 'seo/robots-blocked', family: 'seo', severity: 'error', checks: 'robots.txt does not disallow this page.' },
 
   // ---- AEO / GEO family: the increment for the AI era ----
   { id: 'aeo/ai-crawler-blocked', family: 'aeo', severity: 'error', alsoSeverity: 'warning', checks: 'robots.txt does not block the AI crawlers (search-citation -> Error, training -> Warning).' },
@@ -263,10 +271,14 @@ export function audit(
     findings.push(
       ...seo.run(
         doc,
-        { status: site.page.status, headers: site.page.headers },
-        // "Present" means the body came back **and** it is not an HTML
-        // error page wearing a 200 status code.
-        isPresent(robots) && !looksLikeHtml(robots.body),
+        { status: site.page.status, headers: site.page.headers, url: site.page.url },
+        // The robots.txt body, when it is there. "Present" means the body
+        // came back **and** it is not an HTML error page wearing a 200
+        // status code — the same test the Rust engine applies.
+        //
+        // The body itself is passed on, not just a yes/no: `seo/robots-blocked`
+        // has to know what the file says about this page.
+        isPresent(robots) && !looksLikeHtml(robots.body) ? robots.body : undefined,
         isPresent(sitemap) && !looksLikeHtml(sitemap.body),
       ),
     );

@@ -225,7 +225,7 @@ export function aiCrawlerRule(resources: Resources): Finding[] {
   for (const crawler of ROBOTS_GOVERNED_CRAWLERS) {
     const bot = crawler.name;
     const lowered = bot.toLowerCase();
-    const section = robotsSection(lower, lowered);
+    const section = robotsDirectivesFor(lower, lowered);
     if (section === undefined) {
       out.push(
         withLocation(
@@ -344,8 +344,14 @@ function parseRobotsGroups(robotsLower: string): RobotsGroup[] {
   return groups;
 }
 
-/** Find the directives that apply to the given agent. */
-function robotsSection(
+/**
+ * Find the directives that apply to the given agent.
+ *
+ * Exported because the SEO family needs it too: `seo/robots-blocked`
+ * reads the generic (`*`) group to see whether the page itself is
+ * off limits.
+ */
+export function robotsDirectivesFor(
   robotsLower: string,
   agent: string,
 ): Array<[string, string]> | undefined {
