@@ -126,7 +126,19 @@ function originOf(url: string): string | undefined {
  */
 export function looksLikePage(url: string): boolean {
   const withoutQuery = url.split('?')[0] ?? url;
-  const path = withoutQuery.split('#')[0] ?? withoutQuery;
+  const withoutFragment = withoutQuery.split('#')[0] ?? withoutQuery;
+  // 只看**路径** —— 主机名里的点不是扩展名。
+  //
+  // 少了这一步，'https://example.com' 这种没有末尾斜杠的地址会被判成
+  // 「不是页面」（'example.com' 的扩展名是 'com'）—— 首页就悄悄不进索引了，
+  // 报告会说「站内没有这篇」，而其实有。
+  const schemeEnd = withoutFragment.indexOf('://');
+  let path = withoutFragment;
+  if (schemeEnd >= 0) {
+    const rest = withoutFragment.slice(schemeEnd + 3);
+    const slash = rest.indexOf('/');
+    path = slash < 0 ? '/' : rest.slice(slash);
+  }
   const last = path.split('/').pop() ?? '';
   const dot = last.lastIndexOf('.');
   if (dot < 0) return true; // 没有扩展名 → 是页面

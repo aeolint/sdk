@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { sameOrigin, siteKey, variantKey } from '../src/site.js';
+import { looksLikePage, sameOrigin, siteKey, variantKey } from '../src/site.js';
 
 describe('siteKey', () => {
   it('lowercases the host and drops the fragment', () => {
@@ -48,5 +48,21 @@ describe('sameOrigin', () => {
   it('ignores www and the path', () => {
     expect(sameOrigin('https://example.com/a', 'https://www.example.com/b')).toBe(true);
     expect(sameOrigin('https://example.com/a', 'https://other.com/b')).toBe(false);
+  });
+});
+
+describe('looksLikePage', () => {
+  it('a URL without a trailing slash is still a page', () => {
+    // 主机名里的点不是扩展名 —— 少了这一步，首页会悄悄不进索引
+    expect(looksLikePage('https://example.com')).toBe(true);
+    expect(looksLikePage('https://aeolint.github.io')).toBe(true);
+    expect(looksLikePage('https://example.com/')).toBe(true);
+    expect(looksLikePage('http://127.0.0.1:8099')).toBe(true);
+    expect(looksLikePage('https://example.com/a/b')).toBe(true);
+    // 有别的扩展名的不是页面
+    expect(looksLikePage('https://example.com/llms.txt')).toBe(false);
+    expect(looksLikePage('https://example.com/a.png')).toBe(false);
+    expect(looksLikePage('https://example.com/a.htm?x=1')).toBe(true);
+    expect(looksLikePage('https://example.com/a.html')).toBe(true);
   });
 });
